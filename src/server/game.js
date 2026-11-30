@@ -8,6 +8,7 @@ const Explosion = require('./explosion');
 const Crown = require('./crown');
 const Obstacle = require('./obstacle');
 const Powerup = require('./powerup');
+const isSeparable = require('./utils/sat');
 
 class Game {
     constructor() {
@@ -16,6 +17,7 @@ class Game {
         this.bots = {}; // AI-controlled tanks
         this.bullets = [];
         this.obstacles = this.initObstacles();
+        this.spawnCache = {}; // SAT normals cache for spawn position checks
         this.crowns = [new Crown(Constants.CROWN_POWERUP.RAPID_FIRE, Constants.MAP_SIZE / 2, Constants.MAP_SIZE / 2)];
         this.powerups = [];
         this.lastPowerupSpawn = {
@@ -48,6 +50,45 @@ class Game {
         });
     }
 
+    /**
+     * Pick a random spawn point in the central area that is clear of obstacles
+     * (tanks bounce off obstacles now, so spawning inside one would trap them)
+     */
+    findSpawnPosition() {
+        let pos;
+        for (let attempt = 0; attempt < 20; attempt++) {
+            pos = {
+                x: Constants.MAP_SIZE * (0.25 + Math.random() * 0.5),
+                y: Constants.MAP_SIZE * (0.25 + Math.random() * 0.5),
+            };
+            if (this.isClearOfObstacles(pos.x, pos.y)) break;
+        }
+        return pos;
+    }
+
+    /* True if a tank-sized area (with margin) around (x, y) touches no obstacle */
+    isClearOfObstacles(x, y) {
+        const clearance = Constants.PLAYER_RADIUS * 2;
+        return this.obstacles.every(obstacle => isSeparable(
+            obstacle.id, obstacle.vertices, [x, y], clearance, this.spawnCache,
+        ));
+    }
+
+    /**
+     * Reward a kill: kill count, full heal, and a score bounty that grows
+     * with the victim's score (so hunting leaders pays off).
+     * Returns the bounty awarded.
+     */
+    rewardKill(killer, victim) {
+        const bounty = Math.round(
+            Constants.SCORE_KILL_BASE + victim.score * Constants.SCORE_KILL_BOUNTY_FRACTION,
+        );
+        killer.hp = Constants.PLAYER_MAX_HP;
+        killer.kills++;
+        killer.score += bounty;
+        return bounty;
+    }
+
     /* Initializes a list of Obstacles from data in constants */
     /* Obstacles are auto-scaled to MAP_SIZE in constants.js */
     initObstacles() {
@@ -61,9 +102,11 @@ class Game {
     addPlayer(socket, username, tankStyle, fireToggle) {
         this.sockets[socket.id] = socket;
 
-        const x = Constants.MAP_SIZE * (0.25 + Math.random() * 0.5);
-        const y = Constants.MAP_SIZE * (0.25 + Math.random() * 0.5);
+        const { x, y } = this.findSpawnPosition();
         this.players[socket.id] = new Player(socket.id, username, x, y, tankStyle, fireToggle);
+
+        // Fill bot slots right away so a solo player has opponents immediately
+        this.checkBotSpawning();
 
         // Broadcast player join event
         this.broadcastEvent(Constants.EVENT_TYPES.PLAYER_JOIN, {
@@ -97,8 +140,7 @@ class Game {
      */
     spawnBot() {
         const id = shortid.generate();
-        const x = Constants.MAP_SIZE * (0.25 + Math.random() * 0.5);
-        const y = Constants.MAP_SIZE * (0.25 + Math.random() * 0.5);
+        const { x, y } = this.findSpawnPosition();
 
         const bot = new Bot(id, x, y);
         this.bots[id] = bot;
@@ -118,9 +160,11 @@ class Game {
         const currentBotCount = Object.keys(this.bots).length;
         const { MAX_COUNT } = Constants.BOT_CONFIG;
 
-        // If under max count, spawn exactly 1 bot
-        if (currentBotCount < MAX_COUNT && Object.keys(this.players).length > 0) {
-            this.spawnBot();
+        // Fill up to max count whenever at least one human is playing
+        if (Object.keys(this.players).length > 0) {
+            for (let i = currentBotCount; i < MAX_COUNT; i++) {
+                this.spawnBot();
+            }
         }
     }
 
@@ -189,9 +233,13 @@ class Game {
             playerLocations.push(this.bots[botID].serializeForMapUpdate());
         });
 
+        // Crowns lying on the ground (crown holders are flagged in playerLocations)
+        const crownLocations = this.crowns.map(c => c.serializeForUpdate());
+
         Object.keys(this.sockets).forEach((socketID) => {
             this.sockets[socketID].emit(Constants.MSG_TYPES.MAP_UPDATE, {
                 players: playerLocations,
+                crowns: crownLocations,
                 curr: this.players[socketID].serializeForMapUpdate(),
             });
         });
@@ -361,8 +409,7 @@ class Game {
                     const killer = killedByPlayer || killedByBot;
 
                     if (killer) {
-                        killer.hp = Constants.PLAYER_MAX_HP;
-                        killer.kills++;
+                        const bounty = this.rewardKill(killer, player);
 
                         // Broadcast kill event (player killed by another player/bot)
                         this.broadcastEvent(Constants.EVENT_TYPES.PLAYER_KILL, {
@@ -370,6 +417,7 @@ class Game {
                             victim: player.username,
                             killerId: killer.id,
                             victimId: player.id,
+                            bounty,
                         });
                     }
                 } else {
@@ -397,8 +445,7 @@ class Game {
                     const killer = killedByPlayer || killedByBot;
 
                     if (killer) {
-                        killer.hp = Constants.PLAYER_MAX_HP;
-                        killer.kills++;
+                        const bounty = this.rewardKill(killer, bot);
 
                         // Broadcast kill event (player killed by another player/bot)
                         this.broadcastEvent(Constants.EVENT_TYPES.PLAYER_KILL, {
@@ -406,6 +453,7 @@ class Game {
                             victim: bot.username,
                             killerId: killer.id,
                             victimId: bot.id,
+                            bounty,
                         });
                     }
                 } else {

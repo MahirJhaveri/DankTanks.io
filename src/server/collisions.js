@@ -12,6 +12,44 @@ const isSeparable = require('./utils/sat');
 /* Caching to avoid recomputing normals for obstacles over and over */
 const cache = {};
 
+/* Cached obstacle centers (average of vertices), used to push tanks out */
+const centers = {};
+
+function overlapsObstacle(obstacle, tank) {
+    return !isSeparable(obstacle.id, obstacle.vertices,
+        tank.getCoordinates(), Constants.PLAYER_RADIUS, cache);
+}
+
+/*
+ * Safety net after a bump: if the tank is still overlapping the obstacle
+ * (e.g. it was already inside it, or got knocked into it), push it straight
+ * out, away from the obstacle's center, until it is clear.
+ */
+function pushOutOfObstacle(tank, obstacle) {
+    if (!overlapsObstacle(obstacle, tank)) return;
+
+    if (!centers[obstacle.id]) {
+        const n = obstacle.vertices.length;
+        centers[obstacle.id] = [
+            obstacle.vertices.reduce((sum, v) => sum + v[0], 0) / n,
+            obstacle.vertices.reduce((sum, v) => sum + v[1], 0) / n,
+        ];
+    }
+    const [cx, cy] = centers[obstacle.id];
+    let dx = tank.x - cx;
+    let dy = tank.y - cy;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    dx /= len;
+    dy /= len;
+    if (len === 1 && dx === 0 && dy === 0) dy = 1;
+
+    const STEP = 10;
+    for (let i = 0; i < 300 && overlapsObstacle(obstacle, tank); i++) {
+        tank.x = Math.max(0, Math.min(Constants.MAP_SIZE, tank.x + dx * STEP));
+        tank.y = Math.max(0, Math.min(Constants.MAP_SIZE, tank.y + dy * STEP));
+    }
+}
+
 function applyCollisions(tanks, bullets, obstacles, crowns, powerups) {
     const bulletsHit = []; /* bullets that hit another tank */
     const crownsCaptured = []; /* crowns captured by someone */
@@ -37,18 +75,17 @@ function applyCollisions(tanks, bullets, obstacles, crowns, powerups) {
     for (let i = 0; i < tanks.length; i++) {
         const tank = tanks[i];
 
-        /* Player-Obstacle Collision */
+        /* Tank-Obstacle Collision: bounce + damage (see Tank.bumpObstacle) */
         for (let l = 0; l < obstacles.length; l++) {
             const obstacle = obstacles[l];
-            if (!isSeparable(obstacle.id, obstacle.vertices,
-                tank.getCoordinates(), Constants.PLAYER_RADIUS, cache)) {
-                tank.lastHitByPlayer = null; /* since collided with obstacle */
-                tank.kill();
-                continue;
+            if (overlapsObstacle(obstacle, tank)) {
+                tank.bumpObstacle(); /* bounce back and take damage */
+                pushOutOfObstacle(tank, obstacle);
+                break;
             }
         }
 
-        // Skip remaining collision checks for tanks killed by obstacles
+        // Skip remaining collision checks for tanks destroyed by an obstacle bump
         if (tank.hp <= 0) continue;
 
         /* Tank-Bullet Collision */

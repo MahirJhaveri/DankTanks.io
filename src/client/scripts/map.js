@@ -27,6 +27,32 @@ function drawPlayerOnMap(x, y) {
     context.fill();
 }
 
+const CROWN_COLOR = '#FFD700';
+
+function toMapX(x) {
+    return originX + (x * NAV_MAP_SIZE * 1.0 / MAP_SIZE);
+}
+
+function toMapY(y) {
+    return originY + (y * NAV_MAP_SIZE * 1.0 / MAP_SIZE);
+}
+
+// Crown marker: pulsing gold ring around a gold dot, visible to everyone
+function drawCrownOnMap(x, y) {
+    const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 150);
+    context.save();
+    context.fillStyle = CROWN_COLOR;
+    context.beginPath();
+    context.arc(x, y - 2, 3, 0, 2 * Math.PI, false);
+    context.fill();
+    context.strokeStyle = `rgba(255, 215, 0, ${0.4 + 0.6 * pulse})`;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(x, y - 2, 5 + 2 * pulse, 0, 2 * Math.PI, false);
+    context.stroke();
+    context.restore();
+}
+
 function renderPolygon(vertices) {
     context.beginPath();
     context.moveTo(originX + (vertices[0][0] * NAV_MAP_SIZE * 1.0 / MAP_SIZE), originY + (vertices[0][1] * NAV_MAP_SIZE * 1.0 / MAP_SIZE));
@@ -69,10 +95,24 @@ function renderMap() {
         context.lineWidth = 0.1;
         context.fillStyle = '#FF0000';
         navMap.players.forEach((player) => {
-            drawPlayerOnMap(originX + (player.x * NAV_MAP_SIZE * 1.0 / MAP_SIZE), originY + (player.y * NAV_MAP_SIZE * 1.0 / MAP_SIZE));
+            if (!player.crown) {
+                drawPlayerOnMap(toMapX(player.x), toMapY(player.y));
+            }
         });
+
+        // Crowns on the ground and crown holders (visible to everyone)
+        (navMap.crowns || []).forEach((crown) => {
+            drawCrownOnMap(toMapX(crown.x), toMapY(crown.y));
+        });
+        navMap.players.forEach((player) => {
+            if (player.crown) {
+                drawCrownOnMap(toMapX(player.x), toMapY(player.y));
+            }
+        });
+
+        // Draw yourself last so you're always visible (even inside a crown marker)
         context.fillStyle = '#FFFF00';
-        drawPlayerOnMap(originX + (navMap.curr.x * NAV_MAP_SIZE * 1.0 / MAP_SIZE), originY + (navMap.curr.y * NAV_MAP_SIZE * 1.0 / MAP_SIZE));
+        drawPlayerOnMap(toMapX(navMap.curr.x), toMapY(navMap.curr.y));
     }
 }
 

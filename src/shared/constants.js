@@ -43,6 +43,14 @@ module.exports = Object.freeze({
 
     EXPLOSION_RADIUS: 60,
 
+    // Obstacle bump: tanks bounce off obstacles and take damage instead of dying instantly
+    OBSTACLE_BUMP_DAMAGE: 20,
+    OBSTACLE_BUMP_KNOCKBACK: 40, // pixels pushed back away from the obstacle
+    OBSTACLE_BUMP_COOLDOWN: 0.5, // seconds before another bump can deal damage
+
+    // Spawn protection: temporary shield on spawn (seconds)
+    SPAWN_SHIELD_DURATION: 3,
+
     CROWN_RADIUS: 30,
 
     HEALTH_PACK_RADIUS: 25,
@@ -88,7 +96,7 @@ module.exports = Object.freeze({
 
     // Bot configuration
     BOT_CONFIG: {
-        MAX_COUNT: 1, // Number of simultaneous bots (easy to increase later)
+        MAX_COUNT: 3, // Number of simultaneous bots
         RESPAWN_DELAY: 5000, // Not used directly, implicit in spawn check interval
         SPAWN_CHECK_INTERVAL: 5000, // Check for spawning every 5 seconds
         ATTACK_RADIUS: 500, // Distance (px) to detect and shoot at players
@@ -151,6 +159,9 @@ module.exports = Object.freeze({
 
     SCORE_BULLET_HIT: 20,
     SCORE_PER_SECOND: 1,
+    // Kill bounty = SCORE_KILL_BASE + victim's score * SCORE_KILL_BOUNTY_FRACTION
+    SCORE_KILL_BASE: 100,
+    SCORE_KILL_BOUNTY_FRACTION: 0.25,
 
     RENDER_DELAY: 120,
 
