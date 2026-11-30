@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DankTanks 3D Prototype</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: "Courier New", Courier, monospace; color: #fff; }
+    #app canvas { display: block; }
+    #labels { position: fixed; inset: 0; pointer-events: none; }
+    .tag { position: absolute; left: 0; top: 0; text-align: center; will-change: transform; }
+    .tag .name { font-size: 13px; font-weight: bold; text-shadow: 0 1px 3px #000, 0 0 2px #000; white-space: nowrap; margin-bottom: 3px; }
+    .tag.me .name { color: #7fd8ff; }
+    .tag .hp { width: 64px; height: 6px; margin: 0 auto; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.6); border-radius: 3px; overflow: hidden; }
+    .tag .fill { height: 100%; }
+    .tag.lineup .hp { display: none; }
+    .tag.lineup .name { font-size: 12px; background: rgba(0,0,0,0.55); padding: 3px 8px; border-radius: 10px; }
+    .hud { position: fixed; pointer-events: none; }
+    #leaderboard { top: 14px; right: 16px; background: rgba(0,0,0,0.35); padding: 10px 14px; border-radius: 8px; backdrop-filter: blur(3px); }
+    #leaderboard h3 { margin: 0 0 6px; font-family: system-ui, sans-serif; font-weight: 500; font-size: 20px; }
+    #leaderboard table { border-collapse: collapse; font-size: 12px; }
+    #leaderboard th { text-align: left; padding: 2px 10px 4px 0; border-bottom: 1px solid rgba(255,255,255,0.4); }
+    #leaderboard td { padding: 3px 10px 0 0; }
+    #leaderboard tr.me td { color: #7fd8ff; }
+    #score { left: 16px; bottom: 14px; font-family: system-ui, sans-serif; font-size: 18px; text-shadow: 0 1px 3px #000; }
+    #minimap { right: 16px; bottom: 16px; width: 130px; height: 130px; border: 2px solid rgba(255,255,255,0.5); border-radius: 6px; }
+    #notify { top: 120px; right: 16px; border: 1px solid rgba(255,255,255,0.4); background: rgba(0,0,0,0.4); padding: 8px 14px; font-size: 13px; border-radius: 6px; margin-top: 70px; }
+    #proto { top: 12px; left: 14px; pointer-events: auto; font-family: system-ui, sans-serif; font-size: 12px; }
+    #proto .badge { display: inline-block; background: #ff3d6e; color: #fff; padding: 2px 8px; border-radius: 10px; font-weight: 700; margin-right: 6px; }
+    #picker { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; max-width: 420px; }
+    #picker a { color: #ddd; background: rgba(0,0,0,0.45); padding: 3px 7px; border-radius: 4px; text-decoration: none; }
+    #picker a.on { background: #fff; color: #000; }
+    body.clean .hud { display: none; }
+    body.clean.lineup #lineup-title { display: block; }
+    #lineup-title { display: none; position: fixed; top: 28px; width: 100%; text-align: center; font-family: system-ui, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: 2px; text-shadow: 0 2px 8px #000; }
+    #lineup-title small { display: block; font-size: 13px; font-weight: 400; letter-spacing: 1px; opacity: 0.8; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="labels"></div>
+  <div id="leaderboard" class="hud"><h3>Leaderboard</h3><table><thead><tr><th>#</th><th>PLAYER</th><th>SCORE</th><th>KILLS</th></tr></thead><tbody></tbody></table></div>
+  <div id="notify" class="hud">Pizza Pete grabbed the crown!</div>
+  <div id="score" class="hud"></div>
+  <canvas id="minimap" class="hud" width="260" height="260"></canvas>
+  <div id="proto" class="hud"><span class="badge">3D PROTOTYPE</span><span id="theme-name"></span><div id="picker"></div></div>
+  <div id="lineup-title">CHOOSE YOUR TANK<small>8 skins · procedural low-poly models</small></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
