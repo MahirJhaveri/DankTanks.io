@@ -1,23 +1,119 @@
 {
   "root": true,
   "parser": "babel-eslint",
-  "extends": ["airbnb-base"],
-  "plugins": ["jest"],
-  "env": { "browser": true, "node": true, "es6": true, "jest/globals": true },
+  "extends": [
+    "airbnb-base"
+  ],
+  "plugins": [
+    "jest"
+  ],
+  "env": {
+    "es6": true,
+    "jest/globals": true
+  },
   "rules": {
-    "indent": ["error", 4, { "SwitchCase": 1 }],
-    "max-len": ["warn", { "code": 120, "ignoreComments": true, "ignoreStrings": true, "ignoreTemplateLiterals": true }],
+    "indent": [
+      "error",
+      4,
+      {
+        "SwitchCase": 1
+      }
+    ],
+    "max-len": [
+      "warn",
+      {
+        "code": 120,
+        "ignoreComments": true,
+        "ignoreStrings": true,
+        "ignoreTemplateLiterals": true
+      }
+    ],
     "no-plusplus": "off",
     "no-console": "off",
     "no-continue": "off",
     "no-restricted-syntax": "off",
-    "no-use-before-define": ["error", { "functions": false, "classes": false }],
-    "no-shadow": ["error", { "allow": ["canvas"] }],
-    "no-param-reassign": ["error", { "props": false }],
+    "no-use-before-define": [
+      "error",
+      {
+        "functions": false,
+        "classes": false
+      }
+    ],
+    "no-shadow": [
+      "error",
+      {
+        "allow": [
+          "canvas"
+        ]
+      }
+    ],
+    "no-param-reassign": [
+      "error",
+      {
+        "props": false
+      }
+    ],
     "class-methods-use-this": "off",
     "prefer-destructuring": "off",
     "import/prefer-default-export": "off",
     "import/no-cycle": "off",
-    "no-underscore-dangle": "off"
-  }
+    "no-underscore-dangle": "off",
+    "import/no-restricted-paths": [
+      "error",
+      {
+        "zones": [
+          {
+            "target": "./src/client",
+            "from": "./src/server",
+            "message": "Client code must not import server code."
+          },
+          {
+            "target": "./src/server",
+            "from": "./src/client",
+            "message": "Server code must not import client code."
+          },
+          {
+            "target": "./src/shared",
+            "from": "./src/client",
+            "message": "Shared code must not import client code."
+          },
+          {
+            "target": "./src/shared",
+            "from": "./src/server",
+            "message": "Shared code must not import server code."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/server/**/*.js"
+      ],
+      "env": {
+        "node": true
+      }
+    },
+    {
+      "files": [
+        "src/client/**/*.js"
+      ],
+      "env": {
+        "browser": true,
+        "commonjs": true
+      },
+      "rules": {
+        "import/no-nodejs-modules": "error"
+      }
+    },
+    {
+      "files": [
+        "src/shared/**/*.js"
+      ],
+      "env": {
+        "commonjs": true
+      }
+    }
+  ]
 }
