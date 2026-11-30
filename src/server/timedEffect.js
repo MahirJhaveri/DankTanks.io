@@ -1,7 +1,7 @@
 class TimedEffect {
     constructor(type, duration, activatedAt) {
-        this.type = type;           // e.g., "shield", "speed_boost"
-        this.duration = duration;   // Duration in seconds
+        this.type = type; // e.g., "shield", "speed_boost"
+        this.duration = duration; // Duration in seconds
         this.activatedAt = activatedAt; // Timestamp (ms) when activated
     }
 
@@ -21,7 +21,7 @@ class TimedEffect {
         return {
             type: this.type,
             duration: this.duration,
-            activatedAt: this.activatedAt
+            activatedAt: this.activatedAt,
         };
     }
 }

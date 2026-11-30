@@ -5,6 +5,7 @@
  */
 
 const Constants = require('../../shared/constants');
+
 const { EVENT_TYPES } = Constants;
 
 // DOM container reference
@@ -32,7 +33,7 @@ export function initNotifications() {
  * Format notification message based on event type
  */
 function formatMessage(eventType, data) {
-    switch(eventType) {
+    switch (eventType) {
         case EVENT_TYPES.PLAYER_KILL:
             return `${data.killer} destroyed ${data.victim}`;
         case EVENT_TYPES.PLAYER_JOIN:
@@ -42,7 +43,7 @@ function formatMessage(eventType, data) {
         case EVENT_TYPES.CROWN_PICKUP:
             return `👑 ${data.player} has the crown!`;
         case EVENT_TYPES.CROWN_DROP:
-            return `The crown is up for grabs!`;
+            return 'The crown is up for grabs!';
         default:
             return 'Unknown event';
     }

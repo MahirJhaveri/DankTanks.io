@@ -27,7 +27,7 @@ class Particle {
             canvas.width / 2 + this.x - cameraX - this.size / 2,
             canvas.height / 2 + this.y - cameraY - this.size / 2,
             this.size,
-            this.size
+            this.size,
         );
     }
 }
@@ -49,7 +49,7 @@ export function createPowerupPickupEffect(x, y, type, config) {
                 Math.sin(angle) * speed,
                 0.5,
                 color,
-                8
+                8,
             ));
         }
 
@@ -62,7 +62,7 @@ export function createPowerupPickupEffect(x, y, type, config) {
                 -80 - Math.random() * 40,
                 0.8,
                 '255, 255, 255',
-                12
+                12,
             ));
         }
     } else if (type === 'shield') {
@@ -76,7 +76,7 @@ export function createPowerupPickupEffect(x, y, type, config) {
                 Math.sin(angle) * speed,
                 0.8,
                 color,
-                7
+                7,
             ));
         }
 
@@ -89,7 +89,7 @@ export function createPowerupPickupEffect(x, y, type, config) {
                 -60 - Math.random() * 40,
                 1.0,
                 '255, 255, 255',
-                10
+                10,
             ));
         }
     } else if (type === 'speed') {
@@ -103,7 +103,7 @@ export function createPowerupPickupEffect(x, y, type, config) {
                 Math.sin(angle) * speed,
                 0.6,
                 color,
-                6
+                6,
             ));
         }
 
@@ -118,7 +118,7 @@ export function createPowerupPickupEffect(x, y, type, config) {
                 Math.sin(angle) * speed,
                 1.0,
                 '255, 255, 100', // Bright yellow
-                8
+                8,
             ));
         }
     }
@@ -141,9 +141,9 @@ export function createCrownPickupEffect(x, y) {
             x, y,
             Math.cos(angle) * speed,
             Math.sin(angle) * speed,
-            0.6,  // 0.6 second life
-            `255, ${215 - colorVariation}, 0`,  // Gold RGB with variation
-            10
+            0.6, // 0.6 second life
+            `255, ${215 - colorVariation}, 0`, // Gold RGB with variation
+            10,
         ));
     }
 
@@ -154,17 +154,19 @@ export function createCrownPickupEffect(x, y) {
             y,
             (Math.random() - 0.5) * 50,
             -100 - Math.random() * 40,
-            0.9,  // 0.9 second life
-            '255, 255, 150',  // Yellow/white RGB
-            14
+            0.9, // 0.9 second life
+            '255, 255, 150', // Yellow/white RGB
+            14,
         ));
     }
 }
 
 // Create smoke particles for tank movement
 export function createTankSmoke(x, y, direction, hp, constants) {
-    const { SMOKE_PARTICLE_LIFESPAN, SMOKE_PARTICLE_DENSITY, 
-        SMOKE_PARTICLE_SPEED, PLAYER_MAX_HP } = constants;
+    const {
+        SMOKE_PARTICLE_LIFESPAN, SMOKE_PARTICLE_DENSITY,
+        SMOKE_PARTICLE_SPEED, PLAYER_MAX_HP,
+    } = constants;
 
     // Calculate damage ratio (0 = no damage, 1 = critical damage)
     const damageRatio = Math.max(0, (PLAYER_MAX_HP - hp) / PLAYER_MAX_HP);
@@ -214,7 +216,7 @@ export function createTankSmoke(x, y, direction, hp, constants) {
             vy,
             SMOKE_PARTICLE_LIFESPAN,
             smokeColor,
-            size
+            size,
         ));
     }
 }

@@ -7,17 +7,18 @@ import { createPowerupPickupEffect, createCrownPickupEffect } from './particles'
 import { addNotification } from './notifications';
 
 const Constants = require('../../shared/constants');
+
 const { POWERUP_CONFIGS } = Constants;
 
 const protocol = window.location.protocol.includes('https') ? 'wss' : 'ws';
 const socket = io(`${protocol}://${window.location.host}`, { transports: ['websocket'] });
 
 // promise to connect to game server
-const connectedPromise = new Promise(resolve => {
+const connectedPromise = new Promise((resolve) => {
     socket.on('connect', () => {
-        console.log("Connected to server!");
+        console.log('Connected to server!');
         resolve();
-    })
+    });
 });
 
 // add callback to listen for game updates and game over
@@ -28,12 +29,14 @@ export const connect = onGameOver => (
         socket.on(Constants.MSG_TYPES.GAME_OVER, onGameOver);
         socket.on(Constants.MSG_TYPES.LEADERBOARD_UPDATE, processLeaderboardUpdate);
         socket.on(Constants.MSG_TYPES.MAP_UPDATE, processMapUpdate);
-        socket.on(Constants.MSG_TYPES.POWERUP_COLLECTED, ({ x, y, type, result }) => {
+        socket.on(Constants.MSG_TYPES.POWERUP_COLLECTED, ({
+            x, y, type,
+        }) => {
             const config = POWERUP_CONFIGS[type];
             playSound(SOUNDS[config.collectSound]);
             createPowerupPickupEffect(x, y, type, config);
         });
-        socket.on(Constants.MSG_TYPES.CROWN_COLLECTED, ({ x, y, powerupType }) => {
+        socket.on(Constants.MSG_TYPES.CROWN_COLLECTED, ({ x, y }) => {
             playSound(SOUNDS.CROWN_PICKUP);
             createCrownPickupEffect(x, y);
         });
@@ -55,19 +58,19 @@ export const connect = onGameOver => (
 
 // join game with username
 export const play = (username, color, fireToggle) => {
-    socket.emit(Constants.MSG_TYPES.JOIN_GAME, { username: username, color: color, fireToggle:fireToggle });
+    socket.emit(Constants.MSG_TYPES.JOIN_GAME, { username, color, fireToggle });
 };
 
 
-export const updateTurretDirection = dir => {
+export const updateTurretDirection = (dir) => {
     socket.emit(Constants.MSG_TYPES.INPUT.MOUSE, dir);
 };
 
 // Send the key to update the tank direction
-export const updateTankDirection = keyCode => {
+export const updateTankDirection = (keyCode) => {
     socket.emit(Constants.MSG_TYPES.INPUT.KEY, keyCode);
-}
+};
 
-export const updateFireToggle = toggle => {
+export const updateFireToggle = (toggle) => {
     socket.emit(Constants.MSG_TYPES.INPUT.FIRE, toggle);
-}
+};

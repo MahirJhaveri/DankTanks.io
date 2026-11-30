@@ -29,9 +29,7 @@ const OBSTACLES_RELATIVE = [
 ];
 
 // Scale obstacles to actual map size
-const OBSTACLES = OBSTACLES_RELATIVE.map(relativeVertices =>
-    relativeVertices.map(vertex => [vertex[0] * MAP_SIZE, vertex[1] * MAP_SIZE])
-);
+const OBSTACLES = OBSTACLES_RELATIVE.map(relativeVertices => relativeVertices.map(vertex => [vertex[0] * MAP_SIZE, vertex[1] * MAP_SIZE]));
 
 module.exports = Object.freeze({
     PLAYER_RADIUS: 40,
@@ -90,21 +88,21 @@ module.exports = Object.freeze({
 
     // Bot configuration
     BOT_CONFIG: {
-        MAX_COUNT: 1,                    // Number of simultaneous bots (easy to increase later)
-        RESPAWN_DELAY: 5000,             // Not used directly, implicit in spawn check interval
-        SPAWN_CHECK_INTERVAL: 5000,      // Check for spawning every 5 seconds
-        ATTACK_RADIUS: 500,              // Distance (px) to detect and shoot at players
-        AIM_INACCURACY: 0.20,            // ±0.15 radians (~8.6 degrees) for human-like aim
-        DIRECTION_CHANGE_CHANCE: 0.02,   // 2% chance per frame to randomly change direction
-        OBSTACLE_LOOKAHEAD: 150,         // Distance (px) to check for obstacles ahead
-        BOUNDARY_MARGIN: 100,            // Distance (px) from map edge to trigger turn
+        MAX_COUNT: 1, // Number of simultaneous bots (easy to increase later)
+        RESPAWN_DELAY: 5000, // Not used directly, implicit in spawn check interval
+        SPAWN_CHECK_INTERVAL: 5000, // Check for spawning every 5 seconds
+        ATTACK_RADIUS: 500, // Distance (px) to detect and shoot at players
+        AIM_INACCURACY: 0.20, // ±0.15 radians (~8.6 degrees) for human-like aim
+        DIRECTION_CHANGE_CHANCE: 0.02, // 2% chance per frame to randomly change direction
+        OBSTACLE_LOOKAHEAD: 150, // Distance (px) to check for obstacles ahead
+        BOUNDARY_MARGIN: 100, // Distance (px) from map edge to trigger turn
 
         NAMES: [
             'Tank', 'Blaze', 'Nova', 'Rex', 'Zara', 'Ace', 'Max', 'Luna',
             'Bolt', 'Dash', 'Echo', 'Finn', 'Ghost', 'Hawk', 'Iron', 'Jet',
             'Pyro', 'Radar', 'Scout', 'Turbo', 'Viper', 'Wolf', 'Zen', 'Apex',
-            'Blitz', 'Comet', 'Dagger', 'Ember', 'Flash', 'Grit', 'Hunter'
-        ]
+            'Blitz', 'Comet', 'Dagger', 'Ember', 'Flash', 'Grit', 'Hunter',
+        ],
     },
 
     // Smoke effect constants
@@ -156,7 +154,7 @@ module.exports = Object.freeze({
 
     RENDER_DELAY: 120,
 
-    MAP_SIZE: MAP_SIZE,
+    MAP_SIZE,
     NAV_MAP_SIZE: 100,
 
     MSG_TYPES: {
@@ -165,7 +163,7 @@ module.exports = Object.freeze({
         INPUT: {
             MOUSE: 'mouse_input',
             KEY: 'keydown_input',
-            FIRE: 'mouse_fire'
+            FIRE: 'mouse_fire',
         },
         GAME_OVER: 'dead',
         LEADERBOARD_UPDATE: 'leaderboard_update',
@@ -180,7 +178,7 @@ module.exports = Object.freeze({
         LEFT: 1.5,
         UP: 0,
         RIGHT: 0.5,
-        DOWN: 1
+        DOWN: 1,
     },
 
     LEADERBOARD_SIZE: 5,
@@ -193,59 +191,59 @@ module.exports = Object.freeze({
         USA: 4,
         PUMPKIN: 5,
         PIZZA: 6,
-        COW: 7
+        COW: 7,
     },
 
     TANK_NAMES: {
-        0: "Blue Steel",
-        1: "Cherry Bomber",
-        2: "Green Machine",
-        3: "Iron Giant",
-        4: "Star Spangled Slammer",
-        5: "Pumpkin Smasher",
-        6: "Pizza Panzer",
-        7: "Moo-ving Target"
+        0: 'Blue Steel',
+        1: 'Cherry Bomber',
+        2: 'Green Machine',
+        3: 'Iron Giant',
+        4: 'Star Spangled Slammer',
+        5: 'Pumpkin Smasher',
+        6: 'Pizza Panzer',
+        7: 'Moo-ving Target',
     },
 
     SPRITES: {
-        TANK_RED: "TankRed.png",
-        TURRET_RED: "TurretRed.png",
-        TANK_BLUE: "TankBlue.png",
-        TURRET_BLUE: "TurretBlue.png",
-        TANK_GREEN: "TankGreen.png",
-        TURRET_GREEN: "TurretGreen.png",
-        TANK_GRAY: "TankGray.png",
-        TURRET_GRAY: "TurretGray.png",
-        TANK_USA: "TankUSA.png",
-        TURRET_USA: "TurretUSA.png",
-        TANK_PUMPKIN: "TankPumpkin.png",
-        TURRET_PUMPKIN: "TurretPumpkin.png",
-        TANK_PIZZA: "TankPizza.png",
-        TURRET_PIZZA: "TurretPizza.png",
-        TANK_COW: "TankCow.png",
-        TURRET_COW: "TurretCow.png",
-        BULLET: "bullet.svg",
-        LASERBEAM: "LaserBeam.png",
-        MISSILE: "Missile.png",
-        CROWN: "crown.png",
-        HEALTH_PACK: "healthpack.svg",
-        SHIELD_PACK: "shieldpack.svg",
-        SPEED_PACK: "speedpack.svg",
-        BACKGROUND_DESERT: "background.png",
+        TANK_RED: 'TankRed.png',
+        TURRET_RED: 'TurretRed.png',
+        TANK_BLUE: 'TankBlue.png',
+        TURRET_BLUE: 'TurretBlue.png',
+        TANK_GREEN: 'TankGreen.png',
+        TURRET_GREEN: 'TurretGreen.png',
+        TANK_GRAY: 'TankGray.png',
+        TURRET_GRAY: 'TurretGray.png',
+        TANK_USA: 'TankUSA.png',
+        TURRET_USA: 'TurretUSA.png',
+        TANK_PUMPKIN: 'TankPumpkin.png',
+        TURRET_PUMPKIN: 'TurretPumpkin.png',
+        TANK_PIZZA: 'TankPizza.png',
+        TURRET_PIZZA: 'TurretPizza.png',
+        TANK_COW: 'TankCow.png',
+        TURRET_COW: 'TurretCow.png',
+        BULLET: 'bullet.svg',
+        LASERBEAM: 'LaserBeam.png',
+        MISSILE: 'Missile.png',
+        CROWN: 'crown.png',
+        HEALTH_PACK: 'healthpack.svg',
+        SHIELD_PACK: 'shieldpack.svg',
+        SPEED_PACK: 'speedpack.svg',
+        BACKGROUND_DESERT: 'background.png',
         EXPLOSION: {
-            STATE1: "explosions/explosion1.png",
-            STATE2: "explosions/explosion2.png",
-            STATE3: "explosions/explosion3.png",
-            STATE4: "explosions/explosion4.png",
-            STATE5: "explosions/explosion5.png",
-            STATE6: "explosions/explosion6.png",
-            STATE7: "explosions/explosion7.png",
-            STATE8: "explosions/explosion8.png",
+            STATE1: 'explosions/explosion1.png',
+            STATE2: 'explosions/explosion2.png',
+            STATE3: 'explosions/explosion3.png',
+            STATE4: 'explosions/explosion4.png',
+            STATE5: 'explosions/explosion5.png',
+            STATE6: 'explosions/explosion6.png',
+            STATE7: 'explosions/explosion7.png',
+            STATE8: 'explosions/explosion8.png',
         },
     },
 
     CROWN_POWERUP: {
-        RAPID_FIRE: "rapidfire",
+        RAPID_FIRE: 'rapidfire',
     },
 
     RAPID_FIRE_BULLET_SPEED: 1500,
@@ -263,13 +261,13 @@ module.exports = Object.freeze({
 
     // Event notification durations (in milliseconds)
     NOTIFICATION_DURATIONS: {
-        PLAYER_KILL: 3000,      // 3 seconds
-        PLAYER_JOIN: 2500,      // 2.5 seconds
-        PLAYER_DEATH: 2500,     // 2.5 seconds
-        CROWN_PICKUP: -1,       // Persistent (never auto-hide)
-        CROWN_DROP: 3000,       // 3 seconds
+        PLAYER_KILL: 3000, // 3 seconds
+        PLAYER_JOIN: 2500, // 2.5 seconds
+        PLAYER_DEATH: 2500, // 2.5 seconds
+        CROWN_PICKUP: -1, // Persistent (never auto-hide)
+        CROWN_DROP: 3000, // 3 seconds
     },
 
     // Obstacles (auto-scaled from OBSTACLES_RELATIVE defined at top of file)
-    OBSTACLES: OBSTACLES,
+    OBSTACLES,
 });

@@ -1,5 +1,6 @@
 import { updateTurretDirection, updateTankDirection, updateFireToggle } from './networking';
-import {intialToggle} from './index';
+import { intialToggle } from './index';
+
 const Constants = require('../../shared/constants');
 
 // NEW INPUT CONFIG:
@@ -18,7 +19,7 @@ function onTouchInput(e) {
 }
 
 function onKeyDown(event) {
-    handleKeyDown(event.keyCode)
+    handleKeyDown(event.keyCode);
 }
 
 // handles input for each client
@@ -28,27 +29,24 @@ function handleMouseInput(x, y) {
 }
 
 function handleKeyDown(keyCode) {
-    if (keyCode == 65 || keyCode == 37) {
+    if (keyCode === 65 || keyCode === 37) {
         updateTankDirection(Constants.KEY.LEFT);
-    }
-    else if (keyCode == 87 || keyCode == 38) {
+    } else if (keyCode === 87 || keyCode === 38) {
         updateTankDirection(Constants.KEY.UP);
-    }
-    else if (keyCode == 68 || keyCode == 39) {
+    } else if (keyCode === 68 || keyCode === 39) {
         updateTankDirection(Constants.KEY.RIGHT);
-    }
-    else if (keyCode == 83 || keyCode == 40) {
+    } else if (keyCode === 83 || keyCode === 40) {
         updateTankDirection(Constants.KEY.DOWN);
     }
 }
 
-function startFiring(x,y) {
+function startFiring() {
     if (intialToggle.checked) {
         updateFireToggle(true);
     }
 }
 
-function stopFiring(x,y) {
+function stopFiring() {
     if (intialToggle.checked) {
         updateFireToggle(false);
     }
@@ -81,5 +79,4 @@ export function stopCapturingInput() {
 
     window.removeEventListener('mousedown', startFiring);
     window.removeEventListener('mouseup', stopFiring);
-
 }

@@ -34,7 +34,7 @@ class DynamicEntity extends Entity {
             x: this.x,
             y: this.y,
             id: this.id,
-        }
+        };
     }
 }
 

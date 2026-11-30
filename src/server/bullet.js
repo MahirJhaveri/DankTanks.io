@@ -6,7 +6,7 @@ class Bullet extends DynamicEntity {
     constructor(parentID, x, y, dir, speed, drawAngle) {
         super(shortid(), x, y, dir, speed);
         this.parentID = parentID;
-        this.drawAngle = drawAngle; /* Angle to draw the bullet */ 
+        this.drawAngle = drawAngle; /* Angle to draw the bullet */
     }
 
     update(dt) {
@@ -16,10 +16,10 @@ class Bullet extends DynamicEntity {
 
     serializeForUpdate() {
         return {
-          ...super.serializeForUpdate(),
-          drawAngle: this.drawAngle,
+            ...super.serializeForUpdate(),
+            drawAngle: this.drawAngle,
         };
-      }
+    }
 }
 
 module.exports = Bullet;

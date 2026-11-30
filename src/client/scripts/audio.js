@@ -93,13 +93,13 @@ function playCrownPickupSound(volume = 0.4) {
     // Power chord (G + D) with square waves for punch
     osc1.type = 'square';
     osc2.type = 'square';
-    osc1.frequency.setValueAtTime(196, now);      // G3
-    osc2.frequency.setValueAtTime(293.66, now);   // D4
+    osc1.frequency.setValueAtTime(196, now); // G3
+    osc2.frequency.setValueAtTime(293.66, now); // D4
 
     // Transition to bright sine wave arpeggio
-    osc1.frequency.setValueAtTime(523.25, now + 0.15);  // C5
-    osc2.frequency.setValueAtTime(659.25, now + 0.25);  // E5
-    osc3.frequency.setValueAtTime(783.99, now + 0.35);  // G5
+    osc1.frequency.setValueAtTime(523.25, now + 0.15); // C5
+    osc2.frequency.setValueAtTime(659.25, now + 0.25); // E5
+    osc3.frequency.setValueAtTime(783.99, now + 0.35); // G5
 
     osc1.type = 'sine';
     osc2.type = 'sine';
@@ -114,7 +114,7 @@ function playCrownPickupSound(volume = 0.4) {
     // Start and stop
     osc1.start(now);
     osc2.start(now);
-    osc3.start(now + 0.15);  // osc3 only for arpeggio
+    osc3.start(now + 0.15); // osc3 only for arpeggio
     osc1.stop(now + 0.45);
     osc2.stop(now + 0.45);
     osc3.stop(now + 0.45);

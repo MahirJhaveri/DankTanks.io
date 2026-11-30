@@ -1,14 +1,20 @@
 import { getAsset, getTank, getTurret } from './assets';
 import { getCurrentState } from './state';
 import { updateParticles, renderParticles, createTankSmoke } from './particles';
-import { updateTrailMarks, renderTrailMarks, checkAndEmitTrailMarks, cleanupTreadTracking } from './trailMarks';
+import {
+    updateTrailMarks, renderTrailMarks, checkAndEmitTrailMarks, cleanupTreadTracking,
+} from './trailMarks';
 
 const Constants = require('../../shared/constants');
-const { PLAYER_RADIUS, PLAYER_MAX_HP, BULLET_RADIUS, MAP_SIZE, SPRITES,
-    EXPLOSION_RADIUS, CROWN_RADIUS, HEALTH_PACK_RADIUS, OBSTACLES,
-    SMOKE_SPAWN_DISTANCE, POWERUP_CONFIGS } = Constants;
+
+const {
+    PLAYER_RADIUS, PLAYER_MAX_HP, BULLET_RADIUS, MAP_SIZE, SPRITES,
+    EXPLOSION_RADIUS, CROWN_RADIUS, OBSTACLES,
+    SMOKE_SPAWN_DISTANCE, POWERUP_CONFIGS,
+} = Constants;
 
 const Theme = require('../../shared/theme');
+
 const { getCurrentTheme } = Theme;
 
 const canvas = document.getElementById('game-canvas');
@@ -21,7 +27,7 @@ canvas2.width = window.innerWidth;
 canvas2.height = window.innerHeight;
 
 // set canvas2 to be hidden
-canvas2.classList.add('hidden')
+canvas2.classList.add('hidden');
 
 // Position tracking for smoke effect
 const lastPlayerPositions = new Map();
@@ -30,7 +36,9 @@ const lastPlayerPositions = new Map();
 
 function render(canvas) {
     const context = canvas.getContext('2d');
-    const { me, others, bullets, explosions, crowns, powerups } = getCurrentState();
+    const {
+        me, others, bullets, explosions, crowns, powerups,
+    } = getCurrentState();
     if (!me) {
         return;
     }
@@ -99,8 +107,8 @@ function isPlayerVisible(canvas, me, player) {
 
     // Add a margin to start rendering smoke slightly before tank enters screen
     const margin = 200;
-    return canvasX > -margin && canvasX < canvas.width + margin &&
-           canvasY > -margin && canvasY < canvas.height + margin;
+    return canvasX > -margin && canvasX < canvas.width + margin
+           && canvasY > -margin && canvasY < canvas.height + margin;
 }
 
 // Check player movement and emit smoke if needed
@@ -170,7 +178,9 @@ function renderBullet(canvas, me, bullet) {
 // enemy: Boolean -> if the player is the user or an enemy
 function renderPlayer(canvas, me, player) {
     const context = canvas.getContext('2d');
-    const { x, y, direction, turretDirection, username, tankStyle } = player;
+    const {
+        x, y, direction, turretDirection, username, tankStyle,
+    } = player;
     const canvasX = canvas.width / 2 + x - me.x;
     const canvasY = canvas.height / 2 + y - me.y;
 
@@ -209,8 +219,8 @@ function renderPlayer(canvas, me, player) {
         : null;
     if (shieldEffect) {
         const currentTime = Date.now();
-        const remainingTime = shieldEffect.duration -
-            (currentTime - shieldEffect.activatedAt) / 1000;
+        const remainingTime = shieldEffect.duration
+            - (currentTime - shieldEffect.activatedAt) / 1000;
 
         // Pulse faster when shield is expiring
         const pulseFreq = remainingTime < 3 ? 100 : 200;
@@ -250,8 +260,8 @@ function renderPlayer(canvas, me, player) {
         : null;
     if (speedEffect) {
         const currentTime = Date.now();
-        const remainingTime = speedEffect.duration -
-            (currentTime - speedEffect.activatedAt) / 1000;
+        const remainingTime = speedEffect.duration
+            - (currentTime - speedEffect.activatedAt) / 1000;
 
         // Pulse faster when speed is expiring
         const pulseFreq = remainingTime < 3 ? 80 : 150;
@@ -261,7 +271,7 @@ function renderPlayer(canvas, me, player) {
         context.save();
         const gradient = context.createRadialGradient(
             canvasX, canvasY, PLAYER_RADIUS,
-            canvasX, canvasY, PLAYER_RADIUS + 15
+            canvasX, canvasY, PLAYER_RADIUS + 15,
         );
         gradient.addColorStop(0, `rgba(255, 165, 0, ${glowAlpha})`);
         gradient.addColorStop(1, 'rgba(255, 165, 0, 0)');
@@ -340,8 +350,8 @@ function renderPlayer(canvas, me, player) {
 
     // Draw player name
     context.fillStyle = 'white';
-    context.font = "10px Comic Sans MS";
-    context.textAlign = "center";
+    context.font = '10px Comic Sans MS';
+    context.textAlign = 'center';
     context.fillText(username.substring(0, username.length),
         canvasX - (username.length) / 2, canvasY + PLAYER_RADIUS + 25);
 }
@@ -448,7 +458,7 @@ function renderPolygon(context, me, vertices) {
     const offsetX = canvas.width / 2 - me.x;
     const offsetY = canvas.height / 2 - me.y;
     context.moveTo(offsetX + vertices[0][0], offsetY + vertices[0][1]);
-    var i = 1;
+    let i = 1;
     while (i < vertices.length) {
         context.lineTo(offsetX + vertices[i][0], offsetY + vertices[i][1]);
         i++;
@@ -506,7 +516,8 @@ function renderPowerup(canvas, me, powerup) {
     const canvasY = canvas.height / 2 + y - me.y;
 
     // Type-specific pulse animation
-    let pulseFreq, pulseAmount;
+    let pulseFreq; let
+        pulseAmount;
     if (powerup.type === 'shield') {
         pulseFreq = 250;
         pulseAmount = 0.15;
@@ -530,7 +541,7 @@ function renderPowerup(canvas, me, powerup) {
         -size / 2 / pulseScale,
         -size / 2 / pulseScale,
         size / pulseScale,
-        size / pulseScale
+        size / pulseScale,
     );
 
     context.restore();
@@ -554,21 +565,21 @@ export function startRendering() {
 }
 
 // Use double buffering while rendering
-var currCanvas = canvas2;
+let currCanvas = canvas2;
 export function startRenderingWithDoubleBuffering() {
     clearInterval(renderInterval);
     renderInterval = setInterval(() => {
-      if (currCanvas == canvas) {
-        render(canvas);
-        canvas.classList.remove('hidden');
-        canvas2.classList.add('hidden');
-        currCanvas = canvas2;
-      } else {
-        render(canvas2);
-        canvas2.classList.remove('hidden');
-        canvas.classList.add('hidden');
-        currCanvas = canvas;
-      }
+        if (currCanvas === canvas) {
+            render(canvas);
+            canvas.classList.remove('hidden');
+            canvas2.classList.add('hidden');
+            currCanvas = canvas2;
+        } else {
+            render(canvas2);
+            canvas2.classList.remove('hidden');
+            canvas.classList.add('hidden');
+            currCanvas = canvas;
+        }
     }, 1000 / 60);
 }
 

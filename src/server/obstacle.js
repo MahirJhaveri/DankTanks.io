@@ -9,7 +9,7 @@ class Obstacle extends Entity {
     serializeForUpdate() {
         return {
             vertices: this.vertices,
-        }
+        };
     }
 }
 
