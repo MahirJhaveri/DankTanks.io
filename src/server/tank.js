@@ -37,6 +37,14 @@ class Tank extends DynamicEntity {
 
         // Active effects (shield, speed boost, etc.)
         this.activeEffects = []; // Array of active timed effects
+
+        // Obstacle bump tracking
+        this.prevX = x; // Position before the latest movement step
+        this.prevY = y;
+        this.lastObstacleBumpAt = 0; // Timestamp (ms) of last damaging bump
+
+        // Spawn protection
+        this.addTimedEffect('shield', Constants.SPAWN_SHIELD_DURATION);
     }
 
     /**
@@ -45,6 +53,8 @@ class Tank extends DynamicEntity {
     update(dt) {
         const oldX = this.x;
         const oldY = this.y;
+        this.prevX = oldX;
+        this.prevY = oldY;
 
         // Apply speed multiplier if speed boost is active
         const originalSpeed = this.speed;
@@ -161,6 +171,43 @@ class Tank extends DynamicEntity {
         this.hp -= Constants.BULLET_DAMAGE;
         this.lastHitByPlayer = bullet.parentID;
     }
+
+    /**
+   * Bounce off an obstacle: undo the last move, reverse heading, get knocked back
+   * and take damage (rate-limited by OBSTACLE_BUMP_COOLDOWN, absorbed by shield).
+   */
+    bumpObstacle(now = Date.now()) {
+    // Undo the move that caused the overlap (previous position was clear)
+        this.x = this.prevX;
+        this.y = this.prevY;
+
+        // Reverse heading and knock the tank back away from the obstacle
+        this.direction = (this.direction + Math.PI) % (2 * Math.PI);
+        this.onObstacleBump();
+        this.x += Constants.OBSTACLE_BUMP_KNOCKBACK * Math.sin(this.direction);
+        this.y -= Constants.OBSTACLE_BUMP_KNOCKBACK * Math.cos(this.direction);
+        this.x = Math.max(0, Math.min(Constants.MAP_SIZE, this.x));
+        this.y = Math.max(0, Math.min(Constants.MAP_SIZE, this.y));
+
+        if (now - this.lastObstacleBumpAt < Constants.OBSTACLE_BUMP_COOLDOWN * 1000) {
+            return;
+        }
+        this.lastObstacleBumpAt = now;
+
+        if (this.hasActiveEffect('shield')) {
+            return;
+        }
+
+        this.hp -= Constants.OBSTACLE_BUMP_DAMAGE;
+        if (this.hp <= 0) {
+            this.lastHitByPlayer = null; // Killed by the environment, not a player
+        }
+    }
+
+    /**
+   * Hook for subclasses (e.g. bots) to react to an obstacle bump
+   */
+    onObstacleBump() {}
 
     /**
    * Called when this tank deals damage to another tank
@@ -296,6 +343,7 @@ class Tank extends DynamicEntity {
         return {
             x: this.x,
             y: this.y,
+            crown: !!this.crownPowerup,
         };
     }
 }

@@ -35,7 +35,9 @@ export function initNotifications() {
 function formatMessage(eventType, data) {
     switch (eventType) {
         case EVENT_TYPES.PLAYER_KILL:
-            return `${data.killer} destroyed ${data.victim}`;
+            return Number.isFinite(data.bounty)
+                ? `${data.killer} destroyed ${data.victim} (+${data.bounty})`
+                : `${data.killer} destroyed ${data.victim}`;
         case EVENT_TYPES.PLAYER_JOIN:
             return `${data.player} joined the battle`;
         case EVENT_TYPES.PLAYER_DEATH:

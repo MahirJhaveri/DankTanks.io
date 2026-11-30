@@ -68,7 +68,8 @@ class Bot extends Tank {
             // Turn toward center
             const centerX = mapSize / 2;
             const centerY = mapSize / 2;
-            this.currentDirection = Math.atan2(centerY - this.y, centerX - this.x);
+            // Same direction convention as tank movement (0 = up, clockwise)
+            this.currentDirection = Math.atan2(centerX - this.x, this.y - centerY);
         }
 
         // Update tank direction based on current AI direction
@@ -126,6 +127,13 @@ class Bot extends Tank {
     }
 
     /**
+   * Keep AI heading in sync with the reversed tank heading after a bump
+   */
+    onObstacleBump() {
+        this.currentDirection += Math.PI;
+    }
+
+    /**
    * Find nearest living tank
    */
     findNearestTank(allTanks) {
@@ -154,8 +162,9 @@ class Bot extends Tank {
    */
     checkObstacleAhead(obstacles, lookAheadDistance) {
     // Project position forward
-        const futureX = this.x + Math.cos(this.currentDirection) * lookAheadDistance;
-        const futureY = this.y + Math.sin(this.currentDirection) * lookAheadDistance;
+    // Direction convention matches DynamicEntity: 0 = up, x += sin, y -= cos
+        const futureX = this.x + Math.sin(this.currentDirection) * lookAheadDistance;
+        const futureY = this.y - Math.cos(this.currentDirection) * lookAheadDistance;
 
         // Check if future position collides with any obstacle
         // isSeparable returns true if NOT colliding, false if colliding

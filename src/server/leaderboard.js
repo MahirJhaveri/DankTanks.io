@@ -24,7 +24,18 @@ class Leaderboard {
         return result;
     }
 
-    updatePlayerScore(playerID, username, score, kills) {
+    updatePlayerScore(playerID, username, rawScore, kills) {
+        const score = Math.round(rawScore);
+
+        // A tank can be reported more than once per frame (e.g. game loop + bullet hit):
+        // update its existing entry instead of adding a duplicate row
+        const existing = this.topPlayers.findIndex(entry => entry[0] === playerID);
+        if (existing !== -1) {
+            this.topPlayers[existing] = [playerID, username, score, kills];
+            this.topPlayers.sort((a, b) => b[2] - a[2]);
+            return;
+        }
+
         if (this.topPlayers.length < this.size) {
             this.topPlayers.push([playerID, username, score, kills]);
             this.sort();
