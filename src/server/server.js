@@ -33,8 +33,9 @@ io.on('connection', (socket) => {
 
     socket.on(Constants.MSG_TYPES.JOIN_GAME, joinGame);
     socket.on(Constants.MSG_TYPES.INPUT.MOUSE, handleMouseInput); // sets the direction of the turret
-    socket.on(Constants.MSG_TYPES.INPUT.KEY, handleKeyInput); // sets the direction of the tank
-    socket.on(Constants.MSG_TYPES.INPUT.FIRE, handleFireInput); // sets the direction of the tank
+    socket.on(Constants.MSG_TYPES.INPUT.MOVE, handleMoveInput); // throttle + hull rotation
+    socket.on(Constants.MSG_TYPES.INPUT.DASH, handleDashInput); // speed burst
+    socket.on(Constants.MSG_TYPES.INPUT.FIRE, handleFireInput); // manual fire on/off
 
     socket.on('disconnect', onDisconnect);
 });
@@ -53,8 +54,12 @@ function handleMouseInput(dir) {
     game.handleMouseInput(this, dir);
 }
 
-function handleKeyInput(keyCode) {
-    game.handleKeyInput(this, keyCode);
+function handleMoveInput(input) {
+    game.handleMoveInput(this, input);
+}
+
+function handleDashInput() {
+    game.handleDashInput(this);
 }
 
 function handleFireInput(toggle) {

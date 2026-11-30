@@ -96,7 +96,7 @@ function interpolateObject(object1, object2, ratio) {
     const interpolated = {};
     Object.keys(object1).forEach((key) => {
         if (key === 'username' || key === 'hp' || key === 'tankStyle' || key === 'activeEffects'
-            || key === 'crownPowerup' || key === 'id') {
+            || key === 'crownPowerup' || key === 'id' || key === 'shots' || key === 'dashes') {
             interpolated[key] = object1[key];
         } else if (key === 'direction' || key === 'turretDirection') {
             interpolated[key] = interpolateDirection(object1[key], object2[key], ratio);

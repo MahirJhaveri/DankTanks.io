@@ -43,9 +43,29 @@ module.exports = Object.freeze({
 
     EXPLOSION_RADIUS: 60,
 
-    // Obstacle bump: tanks bounce off obstacles and take damage instead of dying instantly
+    // Tank driving physics (classic tank controls: A/D rotate hull, W/S throttle)
+    TANK_PHYSICS: {
+        ACCELERATION: 1400, // px/s^2 while throttling
+        BRAKE_DECELERATION: 2200, // px/s^2 when throttling against current motion
+        FRICTION: 1100, // px/s^2 coasting deceleration with no throttle
+        OVERSPEED_DECELERATION: 1600, // px/s^2 bleed-off when above top speed (after a dash)
+        REVERSE_SPEED_FRACTION: 0.6, // reverse top speed as a fraction of forward top speed
+        TURN_SPEED: 3.4, // hull rotation (rad/s) when nearly stopped
+        TURN_SPEED_AT_TOP_SPEED: 2.2, // hull rotation (rad/s) at full speed (heavier feel)
+        GRIP: 8, // how quickly sideways velocity is killed (higher = less drift)
+    },
+
+    // Dash: short burst of speed on a cooldown (Shift / Space)
+    DASH_SPEED: 1300, // px/s burst speed along the hull
+    DASH_COOLDOWN: 3, // seconds
+
+    // Recoil: each shot pushes the tank back along the turret direction (px/s)
+    RECOIL_IMPULSE: 60,
+
+    // Obstacle bump: tanks slide along obstacles; only hard rams deal damage
     OBSTACLE_BUMP_DAMAGE: 20,
-    OBSTACLE_BUMP_KNOCKBACK: 40, // pixels pushed back away from the obstacle
+    OBSTACLE_RAM_SPEED: 380, // impact speed (px/s into the wall) needed to take damage
+    OBSTACLE_BOUNCE: 0.35, // fraction of impact speed reflected back off the wall
     OBSTACLE_BUMP_COOLDOWN: 0.5, // seconds before another bump can deal damage
 
     // Spawn protection: temporary shield on spawn (seconds)
@@ -173,7 +193,8 @@ module.exports = Object.freeze({
         GAME_UPDATE: 'update',
         INPUT: {
             MOUSE: 'mouse_input',
-            KEY: 'keydown_input',
+            MOVE: 'move_input', // { throttle: -1|0|1, turn: -1|0|1 }
+            DASH: 'dash_input',
             FIRE: 'mouse_fire',
         },
         GAME_OVER: 'dead',
@@ -183,13 +204,6 @@ module.exports = Object.freeze({
         CROWN_COLLECTED: 'crown_collected',
         POWERUP_COLLECTED: 'powerup_collected',
         EVENT_NOTIFICATION: 'event_notification',
-    },
-
-    KEY: {
-        LEFT: 1.5,
-        UP: 0,
-        RIGHT: 0.5,
-        DOWN: 1,
     },
 
     LEADERBOARD_SIZE: 5,

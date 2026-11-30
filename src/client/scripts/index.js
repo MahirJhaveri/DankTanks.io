@@ -8,6 +8,7 @@ import { startCapturingInput, stopCapturingInput } from './input';
 import { downloadAssets } from './assets';
 import { initState } from './state';
 import { loadAudio, playSound, SOUNDS } from './audio';
+import { resetCombatFeedback } from './combatFeedback';
 import {
     startRenderingLeaderboard,
     stopRenderingLeaderboard,
@@ -63,6 +64,7 @@ Promise.all([connect(onGameOver), downloadAssets()])
             hideCommandCenter(); // Hide tactical background
             notificationContainer.classList.remove('hidden');
             initState();
+            resetCombatFeedback();
             startCapturingInput();
             if (ENABLE_DOUBLE_BUFFERING) {
                 startRenderingWithDoubleBuffering();

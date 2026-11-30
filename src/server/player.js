@@ -18,14 +18,14 @@ class Player extends Tank {
    * Overrides Tank.update to handle firing
    */
     update(dt) {
-        const { oldX, oldY } = super.update(dt);
+        super.update(dt);
 
         // Handle automatic firing based on cooldown and fire toggle
         if (
             this.fireCooldown <= 0
       && (!this.fireToogle || (this.fireToogle && this.successiveToogle))
         ) {
-            return this.fire(oldX, oldY, this.fireToogle, this.successiveToogle);
+            return this.fire(this.fireToogle, this.successiveToogle);
         }
         return null;
     }

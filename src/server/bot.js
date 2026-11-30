@@ -24,6 +24,7 @@ class Bot extends Tank {
 
         // AI state
         this.currentDirection = Math.random() * 2 * Math.PI; // Random initial direction
+        this.direction = this.currentDirection;
         this.directionChangeCounter = 0;
         this.lastX = x;
         this.lastY = y;
@@ -72,10 +73,8 @@ class Bot extends Tank {
             this.currentDirection = Math.atan2(centerX - this.x, this.y - centerY);
         }
 
-        // Update tank direction based on current AI direction
-        // Convert radians to direction key code (0, 0.5, 1, 1.5)
-        const directionKeyCode = this.radiansToKeyCode(this.currentDirection);
-        this.updateTankDirection(directionKeyCode);
+        // Steer the hull toward the AI heading using the same controls players have
+        this.steerToward(this.currentDirection);
 
         // Set turret to face movement direction
         this.setTurretDirection(this.currentDirection);
@@ -120,17 +119,41 @@ class Bot extends Tank {
         this.lastY = this.y;
 
         // Update tank physics
-        const { oldX, oldY } = super.update(dt);
+        super.update(dt);
 
         // Bot always tries to fire (respects cooldown in Tank.fire())
-        return this.fire(oldX, oldY);
+        return this.fire();
     }
 
     /**
-   * Keep AI heading in sync with the reversed tank heading after a bump
+   * Turn toward a target heading; ease off the throttle for sharp turns
    */
-    onObstacleBump() {
-        this.currentDirection += Math.PI;
+    steerToward(targetDirection) {
+        const diff = Bot.angleDifference(targetDirection, this.direction);
+        let turn = 0;
+        if (Math.abs(diff) > 0.05) {
+            turn = diff > 0 ? 1 : -1;
+        }
+        const throttle = Math.abs(diff) > Math.PI * 0.6 ? 0 : 1;
+        this.setDriveInput(throttle, turn);
+    }
+
+    /**
+   * After hitting an obstacle, head away from it (with some randomness)
+   */
+    onObstacleBump(normal) {
+        const awayFromWall = Math.atan2(normal[0], -normal[1]);
+        this.currentDirection = awayFromWall + (Math.random() - 0.5) * Math.PI / 2;
+    }
+
+    /**
+   * Signed smallest angle from b to a, in (-π, π]
+   */
+    static angleDifference(a, b) {
+        let diff = (a - b) % (2 * Math.PI);
+        if (diff > Math.PI) diff -= 2 * Math.PI;
+        if (diff <= -Math.PI) diff += 2 * Math.PI;
+        return diff;
     }
 
     /**
@@ -194,30 +217,6 @@ class Bot extends Tank {
       || this.y < margin
       || this.y > mapSize - margin
         );
-    }
-
-    /**
-   * Convert radians to direction key code (0, 0.5, 1, 1.5)
-   * Used for the discrete direction system
-   */
-    radiansToKeyCode(radians) {
-    // Normalize to 0-2π
-        const normalized = ((radians % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-
-        // Convert to key code (UP=0, RIGHT=0.5, DOWN=1, LEFT=1.5)
-        // UP: -π/4 to π/4
-        // RIGHT: π/4 to 3π/4
-        // DOWN: 3π/4 to 5π/4
-        // LEFT: 5π/4 to 7π/4
-
-        if (normalized >= 7 * Math.PI / 4 || normalized < Math.PI / 4) {
-            return Constants.KEY.UP; // 0
-        } if (normalized >= Math.PI / 4 && normalized < 3 * Math.PI / 4) {
-            return Constants.KEY.RIGHT; // 0.5
-        } if (normalized >= 3 * Math.PI / 4 && normalized < 5 * Math.PI / 4) {
-            return Constants.KEY.DOWN; // 1
-        }
-        return Constants.KEY.LEFT; // 1.5
     }
 
     // ===== STATIC METHODS FOR NAME MANAGEMENT =====

@@ -10,7 +10,9 @@ const SOUNDS = {
     BUTTON_CLICK: 'button_click',
     TYPING: 'typing',
     SWITCH_TOGGLE: 'switch_toggle',
-    // Future sounds: SHOOT, HIT, EXPLOSION, etc.
+    DASH: 'dash',
+    HIT: 'hit',
+    // Future sounds: SHOOT, EXPLOSION, etc.
 };
 
 let audioContext = null;
@@ -423,6 +425,92 @@ function playSwitchToggleSound(volume = 0.2) {
     osc2.stop(now + 0.12);
 }
 
+// Short burst of filtered white noise (shared by dash / hit sounds)
+function createNoiseSource(duration) {
+    const length = Math.ceil(audioContext.sampleRate * duration);
+    const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    return source;
+}
+
+// Procedurally generate dash "whoosh": sweeping band-passed noise + low engine rev
+function playDashSound(volume = 0.3) {
+    if (!audioContext) return;
+
+    const now = audioContext.currentTime;
+    const duration = 0.35;
+
+    const noise = createNoiseSource(duration);
+    const filter = audioContext.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(400, now);
+    filter.frequency.exponentialRampToValueAtTime(2500, now + 0.12);
+    filter.frequency.exponentialRampToValueAtTime(600, now + duration);
+
+    const noiseGain = audioContext.createGain();
+    noiseGain.gain.setValueAtTime(0, now);
+    noiseGain.gain.linearRampToValueAtTime(volume, now + 0.03);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(audioContext.destination);
+
+    const osc = audioContext.createOscillator();
+    const oscGain = audioContext.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(70, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.15);
+    oscGain.gain.setValueAtTime(volume * 0.4, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+    osc.connect(oscGain);
+    oscGain.connect(audioContext.destination);
+
+    noise.start(now);
+    noise.stop(now + duration);
+    osc.start(now);
+    osc.stop(now + 0.25);
+}
+
+// Procedurally generate "got hit" thud: low sine drop + short noise crack
+function playHitSound(volume = 0.35) {
+    if (!audioContext) return;
+
+    const now = audioContext.currentTime;
+
+    const osc = audioContext.createOscillator();
+    const oscGain = audioContext.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(45, now + 0.15);
+    oscGain.gain.setValueAtTime(volume, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+    osc.connect(oscGain);
+    oscGain.connect(audioContext.destination);
+
+    const noise = createNoiseSource(0.06);
+    const filter = audioContext.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 1500;
+    const noiseGain = audioContext.createGain();
+    noiseGain.gain.setValueAtTime(volume * 0.5, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(audioContext.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.18);
+    noise.start(now);
+    noise.stop(now + 0.06);
+}
+
 // Play a sound effect
 export function playSound(soundKey, volume = 0.3) {
     if (!audioContext) {
@@ -462,6 +550,12 @@ export function playSound(soundKey, volume = 0.3) {
             break;
         case SOUNDS.SWITCH_TOGGLE:
             playSwitchToggleSound(volume);
+            break;
+        case SOUNDS.DASH:
+            playDashSound(volume);
+            break;
+        case SOUNDS.HIT:
+            playHitSound(volume);
             break;
         default:
             console.warn(`Unknown sound: ${soundKey}`);

@@ -66,9 +66,13 @@ export const updateTurretDirection = (dir) => {
     socket.emit(Constants.MSG_TYPES.INPUT.MOUSE, dir);
 };
 
-// Send the key to update the tank direction
-export const updateTankDirection = (keyCode) => {
-    socket.emit(Constants.MSG_TYPES.INPUT.KEY, keyCode);
+// Send held driving input: throttle (+1 fwd / -1 reverse) and turn (+1 cw / -1 ccw)
+export const updateDriveInput = (throttle, turn) => {
+    socket.emit(Constants.MSG_TYPES.INPUT.MOVE, { throttle, turn });
+};
+
+export const triggerDash = () => {
+    socket.emit(Constants.MSG_TYPES.INPUT.DASH);
 };
 
 export const updateFireToggle = (toggle) => {

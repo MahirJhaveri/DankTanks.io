@@ -24,7 +24,20 @@ class Tank extends DynamicEntity {
 
         // Physics
         this.radius = Constants.PLAYER_RADIUS;
-        this.speed = Constants.PLAYER_SPEED;
+        this.speed = Constants.PLAYER_SPEED; // Top forward speed (before powerups)
+        this.vx = 0; // Velocity (px/s)
+        this.vy = 0;
+
+        // Driving input: throttle (+1 forward, -1 reverse) and turn (+1 clockwise, -1 counter-clockwise)
+        this.throttle = 0;
+        this.turn = 0;
+
+        // Dash
+        this.dashCooldown = 0;
+
+        // Event counters, so clients can trigger effects (turret kick, dash burst)
+        this.shots = 0;
+        this.dashes = 0;
 
         // Turret/aiming
         this.turretDirection = Math.random() * 2 * Math.PI; // Turret direction (independent from tank body)
@@ -51,35 +64,122 @@ class Tank extends DynamicEntity {
    * Update tank state (movement, cooldowns, effects)
    */
     update(dt) {
-        const oldX = this.x;
-        const oldY = this.y;
-        this.prevX = oldX;
-        this.prevY = oldY;
+        this.prevX = this.x;
+        this.prevY = this.y;
 
-        // Apply speed multiplier if speed boost is active
-        const originalSpeed = this.speed;
-        if (this.hasActiveEffect('speed')) {
-            const speedConfig = Constants.POWERUP_CONFIGS.speed;
-            this.speed *= speedConfig.speedMultiplier;
-        }
-
-        super.update(dt);
-
-        // Restore original speed
-        this.speed = originalSpeed;
+        this.drive(dt);
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
 
         this.score += Constants.SCORE_PER_SECOND * dt;
 
-        // Make sure the tank stays in bounds
-        this.x = Math.max(0, Math.min(Constants.MAP_SIZE, this.x));
-        this.y = Math.max(0, Math.min(Constants.MAP_SIZE, this.y));
+        // Make sure the tank stays in bounds (and stops pushing against the edge)
+        const clampedX = Math.max(0, Math.min(Constants.MAP_SIZE, this.x));
+        const clampedY = Math.max(0, Math.min(Constants.MAP_SIZE, this.y));
+        if (clampedX !== this.x) this.vx = 0;
+        if (clampedY !== this.y) this.vy = 0;
+        this.x = clampedX;
+        this.y = clampedY;
 
         // Decrement fire cooldown
         if (this.fireCooldown > -0.015) {
             this.fireCooldown -= dt;
         }
 
-        return { oldX, oldY }; // Return old position for bullet velocity calculation
+        if (this.dashCooldown > 0) {
+            this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+        }
+    }
+
+    /**
+   * Top speed and acceleration, including the speed powerup
+   */
+    getSpeedMultiplier() {
+        return this.hasActiveEffect('speed') ? Constants.POWERUP_CONFIGS.speed.speedMultiplier : 1;
+    }
+
+    /**
+   * Split velocity into the hull's forward axis and its sideways axis
+   * Direction convention: 0 = up, clockwise; forward = (sin, -cos), right = (cos, sin)
+   */
+    getLocalVelocity() {
+        const hx = Math.sin(this.direction);
+        const hy = -Math.cos(this.direction);
+        return {
+            forward: this.vx * hx + this.vy * hy,
+            lateral: this.vx * -hy + this.vy * hx,
+        };
+    }
+
+    setLocalVelocity(forward, lateral) {
+        const hx = Math.sin(this.direction);
+        const hy = -Math.cos(this.direction);
+        this.vx = hx * forward - hy * lateral;
+        this.vy = hy * forward + hx * lateral;
+    }
+
+    /**
+   * Classic tank driving: rotate the hull, throttle along it, and let tread
+   * grip bleed off sideways sliding (a little drift when turning at speed).
+   */
+    drive(dt) {
+        const P = Constants.TANK_PHYSICS;
+        const multiplier = this.getSpeedMultiplier();
+        const topSpeed = this.speed * multiplier;
+        const acceleration = P.ACCELERATION * multiplier;
+
+        // Rotate the hull: nimble when slow, heavier at full speed
+        const { forward: currentForward } = this.getLocalVelocity();
+        const speedRatio = Math.min(1, Math.abs(currentForward) / topSpeed);
+        const turnSpeed = P.TURN_SPEED + (P.TURN_SPEED_AT_TOP_SPEED - P.TURN_SPEED) * speedRatio;
+        this.direction = Tank.normalizeAngle(this.direction + this.turn * turnSpeed * dt);
+
+        // Re-read velocity relative to the new hull heading
+        let { forward, lateral } = this.getLocalVelocity();
+
+        if (this.throttle !== 0) {
+            const cap = this.throttle > 0 ? topSpeed : topSpeed * P.REVERSE_SPEED_FRACTION;
+            if (forward * this.throttle < 0) {
+                // Throttling against current motion: brake hard
+                forward += this.throttle * P.BRAKE_DECELERATION * dt;
+            } else if (Math.abs(forward) <= cap) {
+                forward = Tank.approach(forward, this.throttle * cap, acceleration * dt);
+            } else {
+                // Faster than top speed (after a dash): bleed back down
+                forward = Tank.approach(forward, this.throttle * cap, P.OVERSPEED_DECELERATION * dt);
+            }
+        } else {
+            const decel = Math.abs(forward) > topSpeed ? P.OVERSPEED_DECELERATION : P.FRICTION;
+            forward = Tank.approach(forward, 0, decel * dt);
+        }
+
+        lateral *= Math.exp(-P.GRIP * dt);
+
+        this.setLocalVelocity(forward, lateral);
+    }
+
+    /**
+   * Set driving input (values are sanitized to -1, 0 or 1)
+   */
+    setDriveInput(throttle, turn) {
+        this.throttle = Tank.toAxis(throttle);
+        this.turn = Tank.toAxis(turn);
+    }
+
+    /**
+   * Burst of speed along the hull (backwards if reversing). Returns true if it fired.
+   */
+    dash() {
+        if (this.dashCooldown > 0) {
+            return false;
+        }
+        const sign = this.throttle < 0 ? -1 : 1;
+        const dashSpeed = Constants.DASH_SPEED * this.getSpeedMultiplier();
+        const { forward, lateral } = this.getLocalVelocity();
+        this.setLocalVelocity(sign * Math.max(sign * forward, dashSpeed), lateral);
+        this.dashCooldown = Constants.DASH_COOLDOWN;
+        this.dashes++;
+        return true;
     }
 
     /**
@@ -100,7 +200,7 @@ class Tank extends DynamicEntity {
    * Attempt to fire bullets (respects cooldown)
    * Returns bullet(s) or null
    */
-    fire(oldX, oldY, fireToogle = false, successiveToogle = true) {
+    fire(fireToogle = false, successiveToogle = true) {
         if (this.fireCooldown > 0) {
             return null;
         }
@@ -111,14 +211,18 @@ class Tank extends DynamicEntity {
 
         this.fireCooldown += this.fireCooldownSpeed;
 
-        const tankSpeedX = (this.x - oldX !== 0) ? this.speed * Math.sin(this.direction) : 0;
-        const tankSpeedY = (this.y - oldY !== 0) ? this.speed * Math.cos(this.direction) : 0;
+        // Bullets inherit the tank's velocity (computeDirAndSpeed uses y-up)
         const [newTurretDirection, newBulletSpeed] = this.computeDirAndSpeed(
             this.turretDirection,
             Constants.BULLET_SPEED,
-            tankSpeedX,
-            tankSpeedY,
+            this.vx,
+            -this.vy,
         );
+
+        // Recoil: kick the tank back, away from where the turret points
+        this.vx -= Constants.RECOIL_IMPULSE * Math.sin(this.turretDirection);
+        this.vy += Constants.RECOIL_IMPULSE * Math.cos(this.turretDirection);
+        this.shots++;
 
         // Crown powerup: Fire two bullets at once with spread
         if (this.crownPowerup) {
@@ -173,22 +277,36 @@ class Tank extends DynamicEntity {
     }
 
     /**
-   * Bounce off an obstacle: undo the last move, reverse heading, get knocked back
-   * and take damage (rate-limited by OBSTACLE_BUMP_COOLDOWN, absorbed by shield).
+   * Hit an obstacle: slide along its surface instead of stopping dead.
+   * normal is the obstacle's outward unit normal at the contact point.
+   * Only hard rams (fast, head-on) deal damage (rate-limited, absorbed by shield).
    */
-    bumpObstacle(now = Date.now()) {
-    // Undo the move that caused the overlap (previous position was clear)
+    bumpObstacle(normal, now = Date.now()) {
+        const [nx, ny] = normal;
+
+        // Undo the move that caused the overlap, then redo only the part along the wall
+        const dx = this.x - this.prevX;
+        const dy = this.y - this.prevY;
+        const into = dx * nx + dy * ny;
         this.x = this.prevX;
         this.y = this.prevY;
+        if (into < 0) {
+            this.x = Math.max(0, Math.min(Constants.MAP_SIZE, this.x + dx - into * nx));
+            this.y = Math.max(0, Math.min(Constants.MAP_SIZE, this.y + dy - into * ny));
+        }
 
-        // Reverse heading and knock the tank back away from the obstacle
-        this.direction = (this.direction + Math.PI) % (2 * Math.PI);
-        this.onObstacleBump();
-        this.x += Constants.OBSTACLE_BUMP_KNOCKBACK * Math.sin(this.direction);
-        this.y -= Constants.OBSTACLE_BUMP_KNOCKBACK * Math.cos(this.direction);
-        this.x = Math.max(0, Math.min(Constants.MAP_SIZE, this.x));
-        this.y = Math.max(0, Math.min(Constants.MAP_SIZE, this.y));
+        // Cancel velocity into the wall, with a small bounce
+        const impactSpeed = -(this.vx * nx + this.vy * ny);
+        if (impactSpeed <= 0) {
+            return;
+        }
+        this.vx += (1 + Constants.OBSTACLE_BOUNCE) * impactSpeed * nx;
+        this.vy += (1 + Constants.OBSTACLE_BOUNCE) * impactSpeed * ny;
+        this.onObstacleBump(normal);
 
+        if (impactSpeed < Constants.OBSTACLE_RAM_SPEED) {
+            return;
+        }
         if (now - this.lastObstacleBumpAt < Constants.OBSTACLE_BUMP_COOLDOWN * 1000) {
             return;
         }
@@ -207,7 +325,8 @@ class Tank extends DynamicEntity {
     /**
    * Hook for subclasses (e.g. bots) to react to an obstacle bump
    */
-    onObstacleBump() {}
+    // eslint-disable-next-line no-unused-vars
+    onObstacleBump(normal) {}
 
     /**
    * Called when this tank deals damage to another tank
@@ -235,13 +354,6 @@ class Tank extends DynamicEntity {
    */
     setTurretDirection(dir) {
         this.turretDirection = dir;
-    }
-
-    /**
-   * Update tank body direction
-   */
-    updateTankDirection(directionKeyCode) {
-        this.direction = directionKeyCode * Math.PI;
     }
 
     /**
@@ -333,6 +445,9 @@ class Tank extends DynamicEntity {
             activeEffects: this.activeEffects.map(e => e.serialize()),
             crownPowerup: this.crownPowerup,
             kills: this.kills,
+            shots: this.shots,
+            dashes: this.dashes,
+            dashCooldown: this.dashCooldown,
         };
     }
 
@@ -345,6 +460,25 @@ class Tank extends DynamicEntity {
             y: this.y,
             crown: !!this.crownPowerup,
         };
+    }
+
+    /** Move value toward target by at most maxDelta */
+    static approach(value, target, maxDelta) {
+        if (value < target) return Math.min(value + maxDelta, target);
+        return Math.max(value - maxDelta, target);
+    }
+
+    /** Wrap an angle into [0, 2π) */
+    static normalizeAngle(angle) {
+        const twoPi = 2 * Math.PI;
+        return ((angle % twoPi) + twoPi) % twoPi;
+    }
+
+    /** Sanitize a client-provided axis value to -1, 0 or 1 */
+    static toAxis(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n) || n === 0) return 0;
+        return n > 0 ? 1 : -1;
     }
 }
 

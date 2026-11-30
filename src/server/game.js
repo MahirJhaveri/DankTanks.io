@@ -206,10 +206,16 @@ class Game {
         }
     }
 
-    handleKeyInput(socket, keyCode) {
-        // Check if player is still connected
+    handleMoveInput(socket, input) {
+        // Check if player is still connected (and ignore malformed input)
+        if (this.players[socket.id] && input && typeof input === 'object') {
+            this.players[socket.id].setDriveInput(input.throttle, input.turn);
+        }
+    }
+
+    handleDashInput(socket) {
         if (this.players[socket.id]) {
-            this.players[socket.id].updateTankDirection(keyCode);
+            this.players[socket.id].dash();
         }
     }
 

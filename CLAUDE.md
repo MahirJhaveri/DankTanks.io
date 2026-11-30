@@ -227,7 +227,8 @@ MSG_TYPES: {
     GAME_UPDATE: 'update',
     INPUT: {
         MOUSE: 'mouse_input',
-        KEY: 'keydown_input',
+        MOVE: 'move_input',   // { throttle, turn } held-key state
+        DASH: 'dash_input',
         FIRE: 'mouse_fire'
     },
     GAME_OVER: 'dead',
