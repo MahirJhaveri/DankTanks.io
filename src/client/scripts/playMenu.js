@@ -2,36 +2,38 @@ import { getTank, getTurret } from './assets';
 import { playSound, SOUNDS } from './audio';
 
 const Constants = require('../../shared/constants');
+
 const { TANK, PLAYER_RADIUS, TANK_NAMES } = Constants;
 
 const Theme = require('../../shared/theme');
+
 const { setTheme } = Theme;
 
-var tankStyle = 0;
-var styles = Object.values(TANK);
+let tankStyle = 0;
+const styles = Object.values(TANK);
 
 // Theme selection state
-var themeIndex = 0;
+let themeIndex = 0;
 const availableThemes = [
     { id: 'desert', name: 'Desert Warfare', description: 'Sandy battlefield with rocky terrain' },
-    { id: 'neon', name: 'Neon Cyberpunk', description: 'Futuristic grid world with glowing elements' }
+    { id: 'neon', name: 'Neon Cyberpunk', description: 'Futuristic grid world with glowing elements' },
 ];
 
-const chooseTankCanvas = document.getElementById("choose-tank-canvas");
+const chooseTankCanvas = document.getElementById('choose-tank-canvas');
 const context = chooseTankCanvas.getContext('2d');
-const tankNameDisplay = document.getElementById("tank-name-display");
+const tankNameDisplay = document.getElementById('tank-name-display');
 
-const prevButton = document.getElementById("prev-tank-button");
-const nextButton = document.getElementById("next-tank-button");
+const prevButton = document.getElementById('prev-tank-button');
+const nextButton = document.getElementById('next-tank-button');
 
-const themeNameDisplay = document.getElementById("theme-name-display");
-const themeDescriptionDisplay = document.getElementById("theme-description-display");
-const prevThemeButton = document.getElementById("prev-theme-button");
-const nextThemeButton = document.getElementById("next-theme-button");
+const themeNameDisplay = document.getElementById('theme-name-display');
+const themeDescriptionDisplay = document.getElementById('theme-description-display');
+const prevThemeButton = document.getElementById('prev-theme-button');
+const nextThemeButton = document.getElementById('next-theme-button');
 
 function updateChooseTankDisplay() {
     context.clearRect(0, 0, chooseTankCanvas.width, chooseTankCanvas.height);
-    context.save()
+    context.save();
     context.translate(125, 125);
     context.drawImage(
         getTank(styles[tankStyle]),

@@ -1,13 +1,15 @@
-const Constants = require('../../shared/constants');
-
-var leaderboard = null;
-var score = 0;
-var kills = 0;
+let leaderboard = null;
+let score = 0;
+let kills = 0;
 
 const leaderboardTable = document.getElementById('leaderboard');
 const rows = document.querySelectorAll('#leaderboard table tbody tr');
 const scorecard = document.getElementById('scorecard');
 const scorebox = document.querySelector('#scorecard span');
+
+const renderScore = () => {
+    scorebox.textContent = `Score: ${score} | Kills: ${kills}`;
+};
 
 // Take the contents of the leaderboard variable and actually render it
 const renderLeaderboard = () => {
@@ -31,10 +33,6 @@ const renderLeaderboard = () => {
     renderScore();
 };
 
-const renderScore = () => {
-    scorebox.textContent = `Score: ${score} | Kills: ${kills}`;
-}
-
 // save the leaderboard to the local leaderboard variable
 export const processLeaderboardUpdate = (update) => {
     leaderboard = update.leaderboardUpdate;
@@ -50,12 +48,12 @@ export const startRenderingLeaderboard = () => {
     console.log('Started rendering leaderboard');
     leaderboardTable.classList.remove('hidden');
     renderInterval = setInterval(renderLeaderboard, 1000 / 10);
-    scorecard.classList.remove("hidden");
+    scorecard.classList.remove('hidden');
 };
 
 // stops updating and rendering leaderboard
 export const stopRenderingLeaderboard = () => {
     leaderboardTable.classList.add('hidden');
-    scorecard.classList.add("hidden");
+    scorecard.classList.add('hidden');
     clearInterval(renderInterval);
 };

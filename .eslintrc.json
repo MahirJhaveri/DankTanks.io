@@ -1,0 +1,23 @@
+{
+  "root": true,
+  "parser": "babel-eslint",
+  "extends": ["airbnb-base"],
+  "plugins": ["jest"],
+  "env": { "browser": true, "node": true, "es6": true, "jest/globals": true },
+  "rules": {
+    "indent": ["error", 4, { "SwitchCase": 1 }],
+    "max-len": ["warn", { "code": 120, "ignoreComments": true, "ignoreStrings": true, "ignoreTemplateLiterals": true }],
+    "no-plusplus": "off",
+    "no-console": "off",
+    "no-continue": "off",
+    "no-restricted-syntax": "off",
+    "no-use-before-define": ["error", { "functions": false, "classes": false }],
+    "no-shadow": ["error", { "allow": ["canvas"] }],
+    "no-param-reassign": ["error", { "props": false }],
+    "class-methods-use-this": "off",
+    "prefer-destructuring": "off",
+    "import/prefer-default-export": "off",
+    "import/no-cycle": "off",
+    "no-underscore-dangle": "off"
+  }
+}

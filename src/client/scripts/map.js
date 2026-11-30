@@ -2,9 +2,11 @@
 Deals with rendering the the navigation map at the bottom right corner of each player
 */
 const Constants = require('../../shared/constants');
+
 const { MAP_SIZE, NAV_MAP_SIZE, OBSTACLES } = Constants;
 
 const Theme = require('../../shared/theme');
+
 const { getCurrentTheme } = Theme;
 
 const canvas = document.getElementById('map-canvas');
@@ -14,7 +16,7 @@ const context = canvas.getContext('2d');
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
-var navMap = null;
+let navMap = null;
 
 const originX = canvas.width - NAV_MAP_SIZE - 30;
 const originY = canvas.height - NAV_MAP_SIZE - 30;
@@ -28,12 +30,12 @@ function drawPlayerOnMap(x, y) {
 function renderPolygon(vertices) {
     context.beginPath();
     context.moveTo(originX + (vertices[0][0] * NAV_MAP_SIZE * 1.0 / MAP_SIZE), originY + (vertices[0][1] * NAV_MAP_SIZE * 1.0 / MAP_SIZE));
-    var i = 1;
+    let i = 1;
     while (i < vertices.length) {
         context.lineTo(originX + (vertices[i][0] * NAV_MAP_SIZE * 1.0 / MAP_SIZE), originY + (vertices[i][1] * NAV_MAP_SIZE * 1.0 / MAP_SIZE));
         i++;
     }
-    //context.stroke();
+    // context.stroke();
     context.fill();
 }
 
@@ -66,7 +68,7 @@ function renderMap() {
     if (navMap) {
         context.lineWidth = 0.1;
         context.fillStyle = '#FF0000';
-        navMap.players.forEach(player => {
+        navMap.players.forEach((player) => {
             drawPlayerOnMap(originX + (player.x * NAV_MAP_SIZE * 1.0 / MAP_SIZE), originY + (player.y * NAV_MAP_SIZE * 1.0 / MAP_SIZE));
         });
         context.fillStyle = '#FFFF00';
@@ -74,7 +76,7 @@ function renderMap() {
     }
 }
 
-var interval = null;
+let interval = null;
 
 export function processMapUpdate(update) {
     navMap = update;

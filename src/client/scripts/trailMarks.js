@@ -39,8 +39,10 @@ const lastTreadPositions = new Map();
 
 // Create trail marks for tank treads
 export function createTrailMark(x, y, direction, constants) {
-    const { TRAIL_MARK_LIFESPAN, TRAIL_MARK_WIDTH,
-            TRAIL_MARK_LENGTH, TRAIL_MARK_COLOR, TRAIL_MARK_MAX_COUNT } = constants;
+    const {
+        TRAIL_MARK_LIFESPAN, TRAIL_MARK_WIDTH,
+        TRAIL_MARK_LENGTH, TRAIL_MARK_COLOR, TRAIL_MARK_MAX_COUNT,
+    } = constants;
 
     // Enforce max count limit for performance
     if (trailMarks.length >= TRAIL_MARK_MAX_COUNT) {
@@ -61,8 +63,8 @@ function isPlayerVisible(canvas, me, player) {
 
     // Add a margin to start rendering trail marks slightly before tank enters screen
     const margin = 200;
-    return canvasX > -margin && canvasX < canvas.width + margin &&
-           canvasY > -margin && canvasY < canvas.height + margin;
+    return canvasX > -margin && canvasX < canvas.width + margin
+           && canvasY > -margin && canvasY < canvas.height + margin;
 }
 
 // Check player movement and emit trail marks if needed
@@ -80,7 +82,7 @@ export function checkAndEmitTrailMarks(canvas, me, player, constants) {
     if (!lastTreadPositions.has(playerId)) {
         lastTreadPositions.set(playerId, {
             left: { x: player.x, y: player.y },
-            right: { x: player.x, y: player.y }
+            right: { x: player.x, y: player.y },
         });
         return;
     }
@@ -144,12 +146,12 @@ export function updateTrailMarks(dt) {
 export function renderTrailMarks(canvas, cameraX, cameraY) {
     // Only render marks that are visible on screen for performance
     const margin = 100;
-    trailMarks.forEach(mark => {
+    trailMarks.forEach((mark) => {
         const canvasX = canvas.width / 2 + mark.x - cameraX;
         const canvasY = canvas.height / 2 + mark.y - cameraY;
 
-        if (canvasX > -margin && canvasX < canvas.width + margin &&
-            canvasY > -margin && canvasY < canvas.height + margin) {
+        if (canvasX > -margin && canvasX < canvas.width + margin
+            && canvasY > -margin && canvasY < canvas.height + margin) {
             mark.render(canvas, cameraX, cameraY);
         }
     });

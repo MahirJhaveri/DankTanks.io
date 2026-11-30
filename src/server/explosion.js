@@ -1,10 +1,11 @@
-const Entity = require('./entity');
 const shortid = require('shortid');
+const Entity = require('./entity');
 const Constants = require('../shared/constants');
-const EXPLOSION = Constants.SPRITES.EXPLOSION;
+
+const { EXPLOSION } = Constants.SPRITES;
 
 const states = [EXPLOSION.STATE1, EXPLOSION.STATE2, EXPLOSION.STATE3, EXPLOSION.STATE4, EXPLOSION.STATE5, EXPLOSION.STATE6,
-EXPLOSION.STATE7, EXPLOSION.STATE8];
+    EXPLOSION.STATE7, EXPLOSION.STATE8];
 
 class Explosion extends Entity {
     constructor(x, y) {

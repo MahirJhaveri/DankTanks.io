@@ -18,7 +18,7 @@ class Crown extends Entity {
     serializeForUpdate() {
         return {
             x: this.x,
-            y: this.y
+            y: this.y,
         };
     }
 }

@@ -31,10 +31,11 @@ class Powerup extends Entity {
     apply(player) {
         const config = this.getConfig();
 
-        switch(this.type) {
-            case 'health':
+        switch (this.type) {
+            case 'health': {
                 const healedAmount = player.heal(config.healAmount);
                 return { healedAmount };
+            }
 
             case 'shield':
                 player.addTimedEffect('shield', config.duration);
@@ -52,7 +53,7 @@ class Powerup extends Entity {
 
     // Check if player can collect this powerup
     canCollect(player) {
-        switch(this.type) {
+        switch (this.type) {
             case 'health':
                 return player.hp < Constants.PLAYER_MAX_HP;
 
@@ -75,7 +76,7 @@ class Powerup extends Entity {
             id: this.id,
             x: this.x,
             y: this.y,
-            type: this.type
+            type: this.type,
         };
     }
 }
