@@ -96,7 +96,7 @@ module.exports = Object.freeze({
 
     // Bot configuration
     BOT_CONFIG: {
-        MAX_COUNT: 3, // Number of simultaneous bots
+        MAX_COUNT: 2, // Number of simultaneous bots
         RESPAWN_DELAY: 5000, // Not used directly, implicit in spawn check interval
         SPAWN_CHECK_INTERVAL: 5000, // Check for spawning every 5 seconds
         ATTACK_RADIUS: 500, // Distance (px) to detect and shoot at players
