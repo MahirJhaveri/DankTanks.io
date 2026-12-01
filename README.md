@@ -15,6 +15,7 @@ Look out for the crown power-up! It gives you a rapid-fire ability that can turn
 -   **Drive:** `W` / `S` (or Up / Down arrows) to drive forward and reverse. Release to coast to a stop.
 -   **Steer:** `A` / `D` (or Left / Right arrows) rotate the hull — any direction you like.
 -   **Dash:** `Shift` or `Space` for a quick burst of speed (3s cooldown).
+-   **Camera:** the view rotates with your tank, so your tank always faces up the screen and you see further ahead the faster you go. The minimap stays north-up, with an arrow showing your heading.
 -   **Aim your turret:** Use your mouse to aim.
 -   **Fire:** Click the left mouse button to fire. You can also toggle between "Click" and "Auto" fire modes in the main menu.
 

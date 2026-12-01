@@ -50,8 +50,8 @@ module.exports = Object.freeze({
         FRICTION: 1100, // px/s^2 coasting deceleration with no throttle
         OVERSPEED_DECELERATION: 1600, // px/s^2 bleed-off when above top speed (after a dash)
         REVERSE_SPEED_FRACTION: 0.6, // reverse top speed as a fraction of forward top speed
-        TURN_SPEED: 3.4, // hull rotation (rad/s) when nearly stopped
-        TURN_SPEED_AT_TOP_SPEED: 2.2, // hull rotation (rad/s) at full speed (heavier feel)
+        TURN_SPEED: 2.6, // hull rotation (rad/s) when nearly stopped
+        TURN_SPEED_AT_TOP_SPEED: 1.9, // hull rotation (rad/s) at full speed (heavier feel)
         GRIP: 8, // how quickly sideways velocity is killed (higher = less drift)
     },
 

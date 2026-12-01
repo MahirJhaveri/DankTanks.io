@@ -9,6 +9,7 @@ import { downloadAssets } from './assets';
 import { initState } from './state';
 import { loadAudio, playSound, SOUNDS } from './audio';
 import { resetCombatFeedback } from './combatFeedback';
+import { resetCamera } from './camera';
 import {
     startRenderingLeaderboard,
     stopRenderingLeaderboard,
@@ -65,6 +66,7 @@ Promise.all([connect(onGameOver), downloadAssets()])
             notificationContainer.classList.remove('hidden');
             initState();
             resetCombatFeedback();
+            resetCamera();
             startCapturingInput();
             if (ENABLE_DOUBLE_BUFFERING) {
                 startRenderingWithDoubleBuffering();

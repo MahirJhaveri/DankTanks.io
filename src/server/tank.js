@@ -448,6 +448,8 @@ class Tank extends DynamicEntity {
             shots: this.shots,
             dashes: this.dashes,
             dashCooldown: this.dashCooldown,
+            vx: this.vx, // used by the client camera's speed-based look-ahead
+            vy: this.vy,
         };
     }
 

@@ -2,9 +2,11 @@ import {
     updateTurretDirection, updateDriveInput, triggerDash, updateFireToggle,
 } from './networking';
 import { intialToggle } from './index';
+import { getCameraAngle, getTankScreenPosition } from './camera';
 
-// INPUT CONFIG (classic tank controls):
-// Mouse pointer aims the turret
+// INPUT CONFIG (classic tank controls, tank-view camera):
+// Mouse pointer aims the turret (the camera rotates with the tank, so aim is
+// re-sent every frame while the view turns under a still cursor)
 // W/S (or Up/Down) drive forward/reverse, A/D (or Left/Right) rotate the hull
 // Shift or Space dashes
 
@@ -34,20 +36,41 @@ function sendDriveInput(force = false) {
     }
 }
 
+// Last pointer position on screen (null until the mouse/touch moves)
+let pointer = null;
+let lastSentAim = null;
+let aimFrame = null;
+const AIM_RESEND_THRESHOLD = 0.004; // radians
+
 function onMouseInput(e) {
-    handleMouseInput(e.clientX, e.clientY);
+    pointer = { x: e.clientX, y: e.clientY };
+    sendAim();
 }
 
 // for touchscreen devices - not yet supported
 function onTouchInput(e) {
     const touch = e.touches[0];
-    handleMouseInput(touch.clientX, touch.clientY);
+    pointer = { x: touch.clientX, y: touch.clientY };
+    sendAim();
 }
 
-// handles input for each client
-function handleMouseInput(x, y) {
-    const dir = Math.atan2(x - window.innerWidth / 2, window.innerHeight / 2 - y);
-    updateTurretDirection(dir);
+// Turret direction in world space: angle from the tank's on-screen position
+// to the pointer, plus the camera rotation
+function sendAim() {
+    if (!pointer) return;
+    const tank = getTankScreenPosition();
+    const screenDir = Math.atan2(pointer.x - tank.x, tank.y - pointer.y);
+    const dir = screenDir + getCameraAngle();
+    if (lastSentAim === null || Math.abs(dir - lastSentAim) > AIM_RESEND_THRESHOLD) {
+        lastSentAim = dir;
+        updateTurretDirection(dir);
+    }
+}
+
+// Keep the turret on the cursor while the camera turns with the tank
+function aimLoop() {
+    sendAim();
+    aimFrame = window.requestAnimationFrame(aimLoop);
 }
 
 function onKeyDown(event) {
@@ -91,6 +114,8 @@ function stopFiring() {
 export function startCapturingInput() {
     heldKeys.clear();
     sendDriveInput(true);
+    lastSentAim = null;
+    aimFrame = window.requestAnimationFrame(aimLoop);
 
     window.addEventListener('mousemove', onMouseInput);
     window.addEventListener('click', onMouseInput);
@@ -122,4 +147,8 @@ export function stopCapturingInput() {
     window.removeEventListener('mouseup', stopFiring);
 
     heldKeys.clear();
+    if (aimFrame !== null) {
+        window.cancelAnimationFrame(aimFrame);
+        aimFrame = null;
+    }
 }

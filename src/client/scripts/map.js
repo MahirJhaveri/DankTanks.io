@@ -1,6 +1,8 @@
 /**
 Deals with rendering the the navigation map at the bottom right corner of each player
 */
+import { getCameraAngle } from './camera';
+
 const Constants = require('../../shared/constants');
 
 const { MAP_SIZE, NAV_MAP_SIZE, OBSTACLES } = Constants;
@@ -25,6 +27,26 @@ function drawPlayerOnMap(x, y) {
     context.beginPath();
     context.arc(x, y - 2, 2, 0, 2 * Math.PI, false);
     context.fill();
+}
+
+// You: an arrow pointing the way your screen faces (the map stays north-up
+// while the main view rotates with the tank)
+function drawSelfOnMap(x, y) {
+    context.save();
+    context.translate(x, y - 2);
+    context.rotate(getCameraAngle());
+    context.fillStyle = '#FFFF00';
+    context.strokeStyle = 'black';
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(0, -6);
+    context.lineTo(4, 4);
+    context.lineTo(0, 2);
+    context.lineTo(-4, 4);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.restore();
 }
 
 const CROWN_COLOR = '#FFD700';
@@ -111,8 +133,7 @@ function renderMap() {
         });
 
         // Draw yourself last so you're always visible (even inside a crown marker)
-        context.fillStyle = '#FFFF00';
-        drawPlayerOnMap(toMapX(navMap.curr.x), toMapY(navMap.curr.y));
+        drawSelfOnMap(toMapX(navMap.curr.x), toMapY(navMap.curr.y));
     }
 }
 
@@ -123,7 +144,8 @@ export function processMapUpdate(update) {
 }
 
 export function startRenderingMap() {
-    interval = setInterval(renderMap, 1000 / 5);
+    // Redraw often so the heading arrow turns smoothly (positions still update at 5fps)
+    interval = setInterval(renderMap, 1000 / 30);
 }
 
 export function stopRenderingMap() {

@@ -58,13 +58,10 @@ export function createTrailMark(x, y, direction, constants) {
 
 // Helper function to check if a player is visible on screen
 function isPlayerVisible(canvas, me, player) {
-    const canvasX = canvas.width / 2 + player.x - me.x;
-    const canvasY = canvas.height / 2 + player.y - me.y;
-
-    // Add a margin to start rendering trail marks slightly before tank enters screen
-    const margin = 200;
-    return canvasX > -margin && canvasX < canvas.width + margin
-           && canvasY > -margin && canvasY < canvas.height + margin;
+    // The view rotates, so anything within half the screen diagonal can be visible
+    // (plus a margin to start trail marks slightly before a tank enters the screen)
+    const reach = Math.hypot(canvas.width, canvas.height) / 2 + 200;
+    return Math.abs(player.x - me.x) < reach && Math.abs(player.y - me.y) < reach;
 }
 
 // Check player movement and emit trail marks if needed
@@ -145,13 +142,10 @@ export function updateTrailMarks(dt) {
 // Render all trail marks
 export function renderTrailMarks(canvas, cameraX, cameraY) {
     // Only render marks that are visible on screen for performance
-    const margin = 100;
+    // (the view rotates, so use half the screen diagonal as the reach)
+    const reach = Math.hypot(canvas.width, canvas.height) / 2 + 100;
     trailMarks.forEach((mark) => {
-        const canvasX = canvas.width / 2 + mark.x - cameraX;
-        const canvasY = canvas.height / 2 + mark.y - cameraY;
-
-        if (canvasX > -margin && canvasX < canvas.width + margin
-            && canvasY > -margin && canvasY < canvas.height + margin) {
+        if (Math.abs(mark.x - cameraX) < reach && Math.abs(mark.y - cameraY) < reach) {
             mark.render(canvas, cameraX, cameraY);
         }
     });

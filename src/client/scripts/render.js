@@ -7,6 +7,7 @@ import {
 import {
     updateCombatFeedback, getShakeOffset, getTurretKick, getHitFlash, renderDamageVignette,
 } from './combatFeedback';
+import { updateCamera, getCameraAngle } from './camera';
 
 const Constants = require('../../shared/constants');
 
@@ -49,9 +50,20 @@ function render(canvas) {
     // Detect shots / hits / dashes and trigger feedback effects
     updateCombatFeedback(me, others);
 
-    // Camera follows the player, offset by screen shake
+    // Tank-view camera: world rotates so the tank faces up, looking ahead of it
+    const cam = updateCamera(me, canvas.height);
     const shake = getShakeOffset();
-    const cam = { x: me.x + shake.x, y: me.y + shake.y };
+
+    // Base fill for anything outside the map (visible when the view is rotated)
+    context.fillStyle = 'black';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Everything in the world is drawn with existing "camera at screen center"
+    // math, inside a transform that rotates the world around the screen center
+    context.save();
+    context.translate(canvas.width / 2 + shake.x, canvas.height / 2 + shake.y);
+    context.rotate(-cam.angle);
+    context.translate(-canvas.width / 2, -canvas.height / 2);
 
     // Update particles
     updateParticles(1 / 60); // dt for 60 FPS
@@ -110,6 +122,8 @@ function render(canvas) {
     // Render particles (after all game objects)
     renderParticles(canvas, cam.x, cam.y);
 
+    context.restore();
+
     // Red screen-edge flash when we take damage
     renderDamageVignette(canvas);
 }
@@ -141,13 +155,10 @@ function renderDashCooldown(canvas, cam, me) {
 
 // Helper function to check if a player is visible on screen
 function isPlayerVisible(canvas, me, player) {
-    const canvasX = canvas.width / 2 + player.x - me.x;
-    const canvasY = canvas.height / 2 + player.y - me.y;
-
-    // Add a margin to start rendering smoke slightly before tank enters screen
-    const margin = 200;
-    return canvasX > -margin && canvasX < canvas.width + margin
-           && canvasY > -margin && canvasY < canvas.height + margin;
+    // The view rotates, so anything within half the screen diagonal can be visible
+    // (plus a margin to start effects slightly before a tank enters the screen)
+    const reach = Math.hypot(canvas.width, canvas.height) / 2 + 200;
+    return Math.abs(player.x - me.x) < reach && Math.abs(player.y - me.y) < reach;
 }
 
 // Check player movement and emit smoke if needed
@@ -378,29 +389,26 @@ function renderPlayer(canvas, me, player) {
         context.restore();
     }
 
-    // Draw health bar
+    // Health bar and name stay upright on screen (undo the camera rotation)
+    context.save();
+    context.translate(canvasX, canvasY);
+    context.rotate(getCameraAngle());
+
     context.fillStyle = 'white';
-    context.fillRect(
-        canvasX - PLAYER_RADIUS,
-        canvasY + PLAYER_RADIUS + 8,
-        PLAYER_RADIUS * 2,
-        4,
-    );
+    context.fillRect(-PLAYER_RADIUS, PLAYER_RADIUS + 8, PLAYER_RADIUS * 2, 4);
     context.fillStyle = 'red';
     context.fillRect(
-        canvasX - PLAYER_RADIUS + PLAYER_RADIUS * 2 * player.hp / PLAYER_MAX_HP,
-        canvasY + PLAYER_RADIUS + 8,
+        -PLAYER_RADIUS + PLAYER_RADIUS * 2 * player.hp / PLAYER_MAX_HP,
+        PLAYER_RADIUS + 8,
         PLAYER_RADIUS * 2 * (1 - player.hp / PLAYER_MAX_HP),
         4,
     );
 
-
-    // Draw player name
     context.fillStyle = 'white';
     context.font = '10px Comic Sans MS';
     context.textAlign = 'center';
-    context.fillText(username.substring(0, username.length),
-        canvasX - (username.length) / 2, canvasY + PLAYER_RADIUS + 25);
+    context.fillText(username, 0, PLAYER_RADIUS + 25);
+    context.restore();
 }
 
 // render the background
@@ -430,8 +438,9 @@ function renderBackground(canvas, x, y) {
             // Translate context to apply pattern offset
             context.translate(offsetX, offsetY);
 
-            // Fill entire canvas with the pattern
-            context.fillRect(-offsetX, -offsetY, canvas.width, canvas.height);
+            // Fill the whole (possibly rotated) view with the pattern
+            const view = getViewBounds(canvas);
+            context.fillRect(view.x - offsetX, view.y - offsetY, view.size, view.size);
 
             context.restore();
 
@@ -450,7 +459,7 @@ function renderBackground(canvas, x, y) {
                 overlayGradient.addColorStop(0, theme.background.overlay.colors[0]);
                 overlayGradient.addColorStop(1, theme.background.overlay.colors[1]);
                 context.fillStyle = overlayGradient;
-                context.fillRect(0, 0, canvas.width, canvas.height);
+                context.fillRect(view.x, view.y, view.size, view.size);
             }
         } else if (theme.background.fallbackColors) {
             // Fallback to gradient if image not loaded
@@ -478,7 +487,18 @@ function renderGradientBackground(context, theme, x, y, canvas) {
     backgroundGradient.addColorStop(0, colors[0]);
     backgroundGradient.addColorStop(1, colors[1]);
     context.fillStyle = backgroundGradient;
-    context.fillRect(0, 0, canvas.width, canvas.height);
+    const view = getViewBounds(canvas);
+    context.fillRect(view.x, view.y, view.size, view.size);
+}
+
+// Square around the screen center that covers the screen at any rotation
+function getViewBounds(canvas) {
+    const size = Math.ceil(Math.hypot(canvas.width, canvas.height)) + 4;
+    return {
+        x: (canvas.width - size) / 2,
+        y: (canvas.height - size) / 2,
+        size,
+    };
 }
 
 function renderGrid(context, me) {
@@ -546,13 +566,12 @@ function renderCrowns(canvas, me, crown) {
     const pulseScale = 1 + 0.15 * Math.sin(Date.now() / 180);
     const size = CROWN_RADIUS * 2 * pulseScale;
 
-    context.drawImage(
-        getAsset(SPRITES.CROWN),
-        canvas.width / 2 + x - me.x - size / 2,
-        canvas.height / 2 + y - me.y - size / 2,
-        size,
-        size,
-    );
+    // Keep the icon upright on screen
+    context.save();
+    context.translate(canvas.width / 2 + x - me.x, canvas.height / 2 + y - me.y);
+    context.rotate(getCameraAngle());
+    context.drawImage(getAsset(SPRITES.CROWN), -size / 2, -size / 2, size, size);
+    context.restore();
 }
 
 function renderPowerup(canvas, me, powerup) {
@@ -580,6 +599,7 @@ function renderPowerup(canvas, me, powerup) {
 
     context.save();
     context.translate(canvasX, canvasY);
+    context.rotate(getCameraAngle()); // keep the icon upright on screen
     context.scale(pulseScale, pulseScale);
 
     const sprite = getAsset(POWERUP_CONFIGS[powerup.type].sprite);
