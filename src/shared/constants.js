@@ -129,6 +129,12 @@ module.exports = Object.freeze({
     TRAIL_MARK_MAX_COUNT: 500, // performance limit
     TRAIL_MARK_COLOR: '200, 200, 200', // dark gray RGB
 
+    // Animated treads: pre-rendered frames per tank style, and how fast the
+    // tread pattern cycles per pixel driven (6 cycles/sec at base speed).
+    // Kept well below the real rolling rate to avoid wagon-wheel aliasing.
+    TREAD_ANIM_FRAMES: 12,
+    TREAD_ANIM_CYCLES_PER_PIXEL: 0.012,
+
     // Command Center Background constants
     COMMAND_CENTER_BG: {
         GRID_SIZE: 50, // Grid cell size in pixels
