@@ -43,12 +43,15 @@ html, body {
     background: radial-gradient(circle at center, rgba(0, 20, 10, 0.95), rgba(0, 0, 0, 0.98));
   }
 
+  /* Full-screen, scrollable column: logo stacked above the options panel.
+     Auto margins on the first/last child center the column when it fits and
+     let it scroll (instead of overlapping the logo / clipping) when it doesn't. */
   #play-menu {
     position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translateY(-50%) translateX(-50%);
-    padding: 20px 30px;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    padding: 20px 16px;
     background-color: transparent;
     display: flex;
     flex-direction: column;
@@ -56,14 +59,15 @@ html, body {
     text-align: center;
     width: 100%;
     height: 100%;
+    overflow-y: auto;
     font-family: "Courier New";
   }
 
   #game-options {
-    position: fixed;
-    top: 47%;
-    left: 50%;
-    transform: translateY(-40%) translateX(-50%);
+    flex-shrink: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-bottom: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -79,6 +83,12 @@ html, body {
     padding: 10px 20px;
     display: flex;
     align-items: center;
+  }
+
+  /* Drawn at 250px internally, displayed smaller so the menu fits on laptop screens */
+  #choose-tank-canvas {
+    width: 180px;
+    height: 180px;
   }
 
   .change-tank-button {
@@ -232,7 +242,10 @@ html, body {
   }
 
   #logo {
-    font-size: 80px;
+    font-size: clamp(40px, 7vw, 80px);
+    line-height: 1;
+    margin: auto 0 16px;
+    flex-shrink: 0;
     animation-name: textShadowAnimation;
     animation-duration: 5s;
     animation-iteration-count: infinite;
@@ -452,12 +465,21 @@ html, body {
     margin-bottom: 0;
   }
 
+  /* Two columns of controls to keep the panel short */
   #controls-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: center;
+    column-gap: 24px;
+    row-gap: 4px;
+    padding-top: 10px;
     padding-bottom: 5px;
+  }
+
+  @media screen and (max-width: 480px) {
+    #controls-section {
+      grid-template-columns: auto;
+    }
   }
 
   #controls-title {
@@ -469,13 +491,13 @@ html, body {
     letter-spacing: 2px;
     margin-bottom: 6px;
     opacity: 0.7;
+    grid-column: 1 / -1;
   }
 
   .controls-row {
     display: flex;
-    justify-content: space-between;
-    width: 220px;
-    gap: 12px;
+    gap: 10px;
+    white-space: nowrap;
     font-family: "Courier New", Courier, monospace;
     font-size: 12px;
   }
@@ -484,7 +506,7 @@ html, body {
     color: #c7b68f;
     font-weight: bold;
     text-align: right;
-    flex: 1;
+    flex: 0 0 105px;
   }
 
   .controls-desc {
@@ -605,4 +627,54 @@ html, body {
         font-size: 11px;
         padding: 6px 10px;
     }
+}
+
+/* Laptop-height screens: tighten vertical spacing so the whole menu fits */
+@media screen and (max-height: 760px) {
+  #logo {
+    font-size: clamp(36px, 6vw, 60px);
+    margin-bottom: 10px;
+  }
+
+  #game-options {
+    padding: 10px 20px;
+  }
+
+  #choose-tank {
+    padding: 0 20px;
+  }
+
+  #choose-tank-canvas {
+    width: 150px;
+    height: 150px;
+  }
+
+  #tank-name-display {
+    margin-bottom: 0;
+  }
+
+  #selection-title {
+    margin-top: 10px;
+  }
+
+  #choose-theme {
+    padding: 12px 30px 4px;
+  }
+
+  #play-menu input {
+    margin-top: 8px;
+  }
+
+  #play-menu #play-button {
+    margin-top: 10px;
+  }
+
+  .switch {
+    margin-top: 10px;
+    margin-bottom: 10px;
+  }
+
+  #controls-divider {
+    margin-top: 6px;
+  }
 }
