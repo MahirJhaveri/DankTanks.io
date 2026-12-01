@@ -1,4 +1,5 @@
-import { getAsset, getTank, getTurret } from './assets';
+import { getAsset, getTurret } from './assets';
+import { getAnimatedTank, cleanupTreadAnimation } from './treadAnimation';
 import { getCurrentState } from './state';
 import { updateParticles, renderParticles, createTankSmoke } from './particles';
 import {
@@ -83,6 +84,7 @@ function render(canvas) {
     // Cleanup position tracking for disconnected players
     cleanupPositionTracking([me, ...others]);
     cleanupTreadTracking([me, ...others]);
+    cleanupTreadAnimation([me, ...others]);
 
     // Draw all players
     renderPlayer(canvas, me, me);
@@ -189,9 +191,9 @@ function renderPlayer(canvas, me, player) {
     context.translate(canvasX, canvasY);
     context.rotate(direction);
 
-    // If self, then blue, else red
+    // Hull sprite with animated treads
     context.drawImage(
-        getTank(tankStyle),
+        getAnimatedTank(player),
         -PLAYER_RADIUS,
         -PLAYER_RADIUS,
         PLAYER_RADIUS * 2,
