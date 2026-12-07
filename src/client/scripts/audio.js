@@ -1,4 +1,10 @@
 // Audio system for game sound effects using Web Audio API
+//
+// Signal flow:
+//   world sounds (shots, explosions, engine) -> worldBus -> muffleFilter --\
+//   feedback sounds (UI, pickups, hits on me) -> feedbackBus ---------------+-> masterGain -> limiter -> speakers
+// The muffle filter briefly dulls the world when the player takes a hit.
+// masterGain carries the user's volume / mute setting (persisted in localStorage).
 
 const SOUNDS = {
     HEALTH_PICKUP: 'health_pickup',
@@ -10,20 +16,246 @@ const SOUNDS = {
     BUTTON_CLICK: 'button_click',
     TYPING: 'typing',
     SWITCH_TOGGLE: 'switch_toggle',
-    // Future sounds: SHOOT, HIT, EXPLOSION, etc.
 };
 
-let audioContext = null;
+const SETTINGS_KEY = 'danktanks.audio';
+const DEFAULT_SETTINGS = { volume: 0.8, muted: false };
 
-// Initialize audio context
+// Max world sounds (shots, impacts, explosions) allowed to overlap; extras are dropped
+const MAX_WORLD_VOICES = 24;
+
+// Spatial audio: how loud / where a sound is, based on its offset from the player
+const HEARING_RANGE = 1500; // px; beyond this world sounds are silent
+const ROLLOFF_DISTANCE = 450; // px; distance at which volume has dropped to half
+const PAN_WIDTH = 900; // px; horizontal offset that maps to full left/right pan
+const MAX_PAN = 0.8;
+
+let audioContext = null;
+let masterGain = null;
+let worldBus = null;
+let feedbackBus = null;
+let muffleFilter = null;
+let noiseBuffer = null;
+let settings = { ...DEFAULT_SETTINGS };
+const worldVoiceEnds = []; // audioContext times at which active world voices finish
+const settingsListeners = [];
+
+function loadSettings() {
+    try {
+        const stored = JSON.parse(window.localStorage.getItem(SETTINGS_KEY));
+        if (stored && typeof stored.volume === 'number' && typeof stored.muted === 'boolean') {
+            return { volume: Math.min(1, Math.max(0, stored.volume)), muted: stored.muted };
+        }
+    } catch (e) {
+        // Storage unavailable (private mode, blocked cookies): fall back to defaults
+    }
+    return { ...DEFAULT_SETTINGS };
+}
+
+function saveSettings() {
+    try {
+        window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch (e) {
+        // Ignore: settings just won't persist
+    }
+}
+
+function applyMasterVolume() {
+    if (!masterGain) return;
+    // Square the slider value so it feels perceptually even
+    const target = settings.muted ? 0 : settings.volume * settings.volume;
+    masterGain.gain.setTargetAtTime(target, audioContext.currentTime, 0.02);
+}
+
+function resumeContext() {
+    if (audioContext && audioContext.state === 'suspended' && !document.hidden) {
+        audioContext.resume();
+    }
+}
+
+// Initialize audio context and the mixing graph
 export function loadAudio() {
     try {
-        // Create AudioContext (handles browser compatibility)
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        console.log('Audio system initialized');
     } catch (e) {
         console.warn('Web Audio API not supported:', e);
+        return;
     }
+
+    settings = loadSettings();
+
+    // Gentle limiter so many simultaneous sounds don't clip
+    const limiter = audioContext.createDynamicsCompressor();
+    limiter.threshold.value = -10;
+    limiter.knee.value = 6;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.15;
+    limiter.connect(audioContext.destination);
+
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 0;
+    masterGain.connect(limiter);
+
+    muffleFilter = audioContext.createBiquadFilter();
+    muffleFilter.type = 'lowpass';
+    muffleFilter.frequency.value = 20000;
+    muffleFilter.connect(masterGain);
+
+    worldBus = audioContext.createGain();
+    worldBus.connect(muffleFilter);
+
+    feedbackBus = audioContext.createGain();
+    feedbackBus.connect(masterGain);
+
+    // One second of white noise, shared by every noise-based sound
+    const length = audioContext.sampleRate;
+    noiseBuffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+
+    applyMasterVolume();
+
+    // Browsers start audio suspended until a user gesture
+    ['pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, resumeContext, { passive: true });
+    });
+
+    // Silence everything (engine loop included) while the tab is in the background
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            audioContext.suspend();
+        } else {
+            audioContext.resume();
+        }
+    });
+
+    console.log('Audio system initialized');
+}
+
+/* ---------- Helpers shared with the game sound modules ---------- */
+
+export function getAudioContext() {
+    return audioContext;
+}
+
+export function getWorldBus() {
+    return worldBus;
+}
+
+export function getFeedbackBus() {
+    return feedbackBus;
+}
+
+/*
+ * Create a white-noise source (caller connects it and calls start/stop).
+ * One-shot sounds should start it at randomNoiseOffset() so consecutive
+ * sounds don't share the same noise pattern.
+ */
+export function createNoiseSource(loop = false) {
+    const source = audioContext.createBufferSource();
+    source.buffer = noiseBuffer;
+    source.loop = loop;
+    return source;
+}
+
+export function randomNoiseOffset() {
+    return Math.random() * 0.5;
+}
+
+/*
+ * Reserve a slot for a world sound lasting `duration` seconds.
+ * Returns false when too many world sounds are already playing.
+ */
+export function reserveWorldVoice(duration) {
+    if (!audioContext) return false;
+    const now = audioContext.currentTime;
+    while (worldVoiceEnds.length && worldVoiceEnds[0] <= now) {
+        worldVoiceEnds.shift();
+    }
+    if (worldVoiceEnds.length >= MAX_WORLD_VOICES) {
+        return false;
+    }
+    worldVoiceEnds.push(now + duration);
+    worldVoiceEnds.sort((a, b) => a - b);
+    return true;
+}
+
+/*
+ * Volume multiplier and stereo pan for a sound at offset (dx, dy) from the player.
+ * Returns null when the sound is out of hearing range.
+ */
+export function spatialParams(dx, dy) {
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    if (distance > HEARING_RANGE) {
+        return null;
+    }
+    const rolloff = 1 / (1 + ((distance / ROLLOFF_DISTANCE) ** 2));
+    const edgeFade = 1 - ((distance / HEARING_RANGE) ** 4); // reach exactly 0 at the edge
+    const pan = Math.max(-1, Math.min(1, dx / PAN_WIDTH)) * MAX_PAN;
+    return { gain: rolloff * edgeFade, pan, distance };
+}
+
+/*
+ * Create an output node chain (gain -> optional panner -> destination bus).
+ * Sound generators connect into the returned gain node.
+ */
+export function createOutput(destination, pan = 0) {
+    const gain = audioContext.createGain();
+    if (pan !== 0 && audioContext.createStereoPanner) {
+        const panner = audioContext.createStereoPanner();
+        panner.pan.value = pan;
+        gain.connect(panner);
+        panner.connect(destination);
+    } else {
+        gain.connect(destination);
+    }
+    return gain;
+}
+
+/* Briefly dull the world sounds (used when the player is hit) */
+export function muffleWorld(duration = 0.35) {
+    if (!muffleFilter) return;
+    const now = audioContext.currentTime;
+    const freq = muffleFilter.frequency;
+    freq.cancelScheduledValues(now);
+    freq.setValueAtTime(freq.value, now);
+    freq.exponentialRampToValueAtTime(700, now + 0.02);
+    freq.exponentialRampToValueAtTime(20000, now + duration);
+}
+
+/* ---------- Volume settings (used by the audio controls UI) ---------- */
+
+export function getAudioSettings() {
+    return { ...settings };
+}
+
+export function setVolume(volume) {
+    settings.volume = Math.min(1, Math.max(0, volume));
+    if (settings.volume > 0) {
+        settings.muted = false;
+    }
+    applyMasterVolume();
+    saveSettings();
+    settingsListeners.forEach(fn => fn(getAudioSettings()));
+}
+
+export function setMuted(muted) {
+    settings.muted = muted;
+    applyMasterVolume();
+    saveSettings();
+    resumeContext();
+    settingsListeners.forEach(fn => fn(getAudioSettings()));
+}
+
+export function toggleMute() {
+    setMuted(!settings.muted);
+}
+
+export function onAudioSettingsChange(fn) {
+    settingsListeners.push(fn);
 }
 
 // Procedurally generate health pickup sound effect
@@ -40,7 +272,7 @@ function playHealthPickupSound(volume = 0.3) {
     // Connect audio graph
     osc1.connect(gainNode);
     osc2.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    gainNode.connect(feedbackBus);
 
     // Configure oscillators (major chord for positive feel)
     osc1.type = 'sine';
@@ -88,7 +320,7 @@ function playCrownPickupSound(volume = 0.4) {
     osc1.connect(gainNode);
     osc2.connect(gainNode);
     osc3.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    gainNode.connect(feedbackBus);
 
     // Power chord (G + D) with square waves for punch
     osc1.type = 'square';
@@ -134,7 +366,7 @@ function playShieldPickupSound(volume = 0.3) {
     // Connect audio graph
     osc1.connect(gainNode);
     osc2.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    gainNode.connect(feedbackBus);
 
     // Configure oscillators
     osc1.type = 'sine';
@@ -173,7 +405,7 @@ function playSpeedPickupSound(volume = 0.35) {
     // Connect audio graph
     osc1.connect(gainNode);
     osc2.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    gainNode.connect(feedbackBus);
 
     // Configure oscillators with sawtooth for energetic feel
     osc1.type = 'sawtooth';
@@ -214,7 +446,7 @@ function playKillSound(volume = 0.4) {
     osc1.connect(gainNode);
     osc2.connect(gainNode);
     osc3.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    gainNode.connect(feedbackBus);
 
     // Aggressive descending sweep (like an "elimination" sound)
     // Start high, drop low for impact
@@ -266,7 +498,7 @@ function playDeathSound(volume = 0.5) {
     osc2.connect(gainNode);
     osc3.connect(gainNode);
     osc4.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    gainNode.connect(feedbackBus);
 
     // Use different wave types for a rich, dramatic sound
     osc1.type = 'sawtooth';
@@ -339,7 +571,7 @@ function playButtonClickSound(volume = 0.15) {
 
     noiseSource.connect(gainNode);
     osc.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    gainNode.connect(feedbackBus);
 
     // Sharp envelope for mechanical click
     gainNode.gain.setValueAtTime(0, now);
@@ -373,7 +605,7 @@ function playTypingSound(volume = 0.1) {
 
     const gainNode = audioContext.createGain();
     noiseSource.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    gainNode.connect(feedbackBus);
 
     // Very quick envelope
     gainNode.gain.setValueAtTime(0, now);
@@ -408,7 +640,7 @@ function playSwitchToggleSound(volume = 0.2) {
 
     osc1.connect(gainNode);
     osc2.connect(gainNode);
-    gainNode.connect(audioContext.destination);
+    gainNode.connect(feedbackBus);
 
     // Two-stage envelope
     gainNode.gain.setValueAtTime(0, now);
@@ -426,14 +658,11 @@ function playSwitchToggleSound(volume = 0.2) {
 // Play a sound effect
 export function playSound(soundKey, volume = 0.3) {
     if (!audioContext) {
-        console.warn('Audio context not initialized');
         return;
     }
 
     // Resume audio context if suspended (browser autoplay policy)
-    if (audioContext.state === 'suspended') {
-        audioContext.resume();
-    }
+    resumeContext();
 
     switch (soundKey) {
         case SOUNDS.HEALTH_PICKUP:

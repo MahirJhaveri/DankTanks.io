@@ -245,6 +245,36 @@ html, body {
     color: rgba(255, 255, 255);
   }
   
+  #audio-controls {
+    position: fixed;
+    bottom: 48px; /* sits above the scorecard; bottom-right is taken by the minimap */
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 20px;
+    background-color: rgba(0, 0, 0, 0.45);
+  }
+
+  #mute-button {
+    font-size: 20px;
+    line-height: 1;
+    padding: 4px 6px;
+    border-radius: 50%;
+    color: white;
+  }
+
+  #mute-button:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+  }
+
+  #volume-slider {
+    width: 90px;
+    cursor: pointer;
+    accent-color: #768a5f;
+  }
+
   #leaderboard {
     position: fixed;
     top: 10px;

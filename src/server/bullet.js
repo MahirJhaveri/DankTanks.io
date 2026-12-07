@@ -18,6 +18,7 @@ class Bullet extends DynamicEntity {
         return {
             ...super.serializeForUpdate(),
             drawAngle: this.drawAngle,
+            parentID: this.parentID, // lets clients tell whose shot this is (audio)
         };
     }
 }

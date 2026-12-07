@@ -43,6 +43,12 @@ class Tank extends DynamicEntity {
         this.prevY = y;
         this.lastObstacleBumpAt = 0; // Timestamp (ms) of last damaging bump
 
+        // Event counters for client audio: clients play a sound when these increase.
+        // They count shield-absorbed events too, so clients can tell a block from damage.
+        this.hitsTaken = 0; // bullets that struck this tank
+        this.lastHitBy = null; // shooter of the most recent bullet that struck this tank
+        this.bumps = 0; // damaging-cooldown obstacle bumps
+
         // Spawn protection
         this.addTimedEffect('shield', Constants.SPAWN_SHIELD_DURATION);
     }
@@ -162,7 +168,10 @@ class Tank extends DynamicEntity {
    * Take damage from a bullet
    */
     takeBulletDamage(bullet) {
-    // Shield absorbs all damage
+        this.hitsTaken += 1;
+        this.lastHitBy = bullet.parentID;
+
+        // Shield absorbs all damage
         if (this.hasActiveEffect('shield')) {
             return; // No damage taken
         }
@@ -193,6 +202,7 @@ class Tank extends DynamicEntity {
             return;
         }
         this.lastObstacleBumpAt = now;
+        this.bumps += 1;
 
         if (this.hasActiveEffect('shield')) {
             return;
@@ -333,6 +343,9 @@ class Tank extends DynamicEntity {
             activeEffects: this.activeEffects.map(e => e.serialize()),
             crownPowerup: this.crownPowerup,
             kills: this.kills,
+            hitsTaken: this.hitsTaken,
+            lastHitBy: this.lastHitBy,
+            bumps: this.bumps,
         };
     }
 
