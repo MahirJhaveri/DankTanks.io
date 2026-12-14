@@ -91,7 +91,7 @@ export function getCurrentState() {
 // that must not be blended between two updates)
 const NON_INTERPOLATED_KEYS = new Set([
     'username', 'hp', 'tankStyle', 'activeEffects', 'crownPowerup', 'id',
-    'parentID', 'hitsTaken', 'lastHitBy', 'bumps', 'kills',
+    'parentID', 'hitsTaken', 'lastHitBy', 'bumps', 'kills', 'shots', 'dashes',
 ]);
 
 // Functions to interpolate the different structures

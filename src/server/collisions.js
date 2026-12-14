@@ -20,14 +20,7 @@ function overlapsObstacle(obstacle, tank) {
         tank.getCoordinates(), Constants.PLAYER_RADIUS, cache);
 }
 
-/*
- * Safety net after a bump: if the tank is still overlapping the obstacle
- * (e.g. it was already inside it, or got knocked into it), push it straight
- * out, away from the obstacle's center, until it is clear.
- */
-function pushOutOfObstacle(tank, obstacle) {
-    if (!overlapsObstacle(obstacle, tank)) return;
-
+function getCenter(obstacle) {
     if (!centers[obstacle.id]) {
         const n = obstacle.vertices.length;
         centers[obstacle.id] = [
@@ -35,18 +28,58 @@ function pushOutOfObstacle(tank, obstacle) {
             obstacle.vertices.reduce((sum, v) => sum + v[1], 0) / n,
         ];
     }
-    const [cx, cy] = centers[obstacle.id];
-    let dx = tank.x - cx;
-    let dy = tank.y - cy;
-    const len = Math.sqrt(dx * dx + dy * dy) || 1;
-    dx /= len;
-    dy /= len;
-    if (len === 1 && dx === 0 && dy === 0) dy = 1;
+    return centers[obstacle.id];
+}
 
-    const STEP = 10;
-    for (let i = 0; i < 300 && overlapsObstacle(obstacle, tank); i++) {
-        tank.x = Math.max(0, Math.min(Constants.MAP_SIZE, tank.x + dx * STEP));
-        tank.y = Math.max(0, Math.min(Constants.MAP_SIZE, tank.y + dy * STEP));
+/*
+ * Outward unit normal of the obstacle edge closest to (x, y).
+ * Used to slide tanks along the wall they hit.
+ * Vertex lists are closed (last vertex repeats the first).
+ */
+function getObstacleNormal(obstacle, x, y) {
+    const { vertices } = obstacle;
+    const [cx, cy] = getCenter(obstacle);
+    let best = null;
+    let bestDistSq = Infinity;
+
+    for (let i = 0; i < vertices.length - 1; i++) {
+        const [ax, ay] = vertices[i];
+        const [bx, by] = vertices[i + 1];
+        const ex = bx - ax;
+        const ey = by - ay;
+        const lenSq = ex * ex + ey * ey;
+        if (lenSq > 0) {
+            // Closest point on the edge segment to (x, y)
+            const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / lenSq));
+            const px = ax + t * ex - x;
+            const py = ay + t * ey - y;
+            const distSq = px * px + py * py;
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq;
+                const len = Math.sqrt(lenSq);
+                let nx = ey / len;
+                let ny = -ex / len;
+                // Flip so the normal points away from the obstacle's center
+                if (nx * ((ax + bx) / 2 - cx) + ny * ((ay + by) / 2 - cy) < 0) {
+                    nx = -nx;
+                    ny = -ny;
+                }
+                best = [nx, ny];
+            }
+        }
+    }
+    return best || [0, -1];
+}
+
+/*
+ * Safety net after a bump: if the tank is still overlapping the obstacle
+ * (e.g. it was already inside it), push it out along the wall normal until clear.
+ */
+function pushOutOfObstacle(tank, obstacle, normal) {
+    const STEP = 4;
+    for (let i = 0; i < 400 && overlapsObstacle(obstacle, tank); i++) {
+        tank.x = Math.max(0, Math.min(Constants.MAP_SIZE, tank.x + normal[0] * STEP));
+        tank.y = Math.max(0, Math.min(Constants.MAP_SIZE, tank.y + normal[1] * STEP));
     }
 }
 
@@ -75,12 +108,13 @@ function applyCollisions(tanks, bullets, obstacles, crowns, powerups) {
     for (let i = 0; i < tanks.length; i++) {
         const tank = tanks[i];
 
-        /* Tank-Obstacle Collision: bounce + damage (see Tank.bumpObstacle) */
+        /* Tank-Obstacle Collision: slide along the wall, damage on hard rams (see Tank.bumpObstacle) */
         for (let l = 0; l < obstacles.length; l++) {
             const obstacle = obstacles[l];
             if (overlapsObstacle(obstacle, tank)) {
-                tank.bumpObstacle(); /* bounce back and take damage */
-                pushOutOfObstacle(tank, obstacle);
+                const normal = getObstacleNormal(obstacle, tank.prevX, tank.prevY);
+                tank.bumpObstacle(normal);
+                pushOutOfObstacle(tank, obstacle, normal);
                 break;
             }
         }
