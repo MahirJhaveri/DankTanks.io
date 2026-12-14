@@ -43,9 +43,26 @@ module.exports = Object.freeze({
 
     EXPLOSION_RADIUS: 60,
 
-    // Obstacle bump: tanks bounce off obstacles and take damage instead of dying instantly
+    // Tank movement ("point and shoot"): WASD moves in that screen direction,
+    // the hull turns to face where it's going, the mouse aims the turret
+    TANK_PHYSICS: {
+        ACCELERATION: 2400, // px/s^2 toward the input direction (~0.2s to top speed)
+        FRICTION: 2000, // px/s^2 slowdown when no key is held (~0.25s to stop)
+        OVERSPEED_DECELERATION: 1600, // px/s^2 bleed-off when above top speed (after a dash)
+        HULL_TURN_SPEED: 12, // rad/s the hull sprite turns to face the movement direction
+    },
+
+    // Dash: short burst of speed on a cooldown (Space / Shift)
+    DASH_SPEED: 1300, // px/s burst speed in the movement direction
+    DASH_COOLDOWN: 3, // seconds
+
+    // Recoil: each shot pushes the tank back along the turret direction (px/s)
+    RECOIL_IMPULSE: 40,
+
+    // Obstacle bump: tanks slide along obstacles; only hard rams deal damage
     OBSTACLE_BUMP_DAMAGE: 20,
-    OBSTACLE_BUMP_KNOCKBACK: 40, // pixels pushed back away from the obstacle
+    OBSTACLE_RAM_SPEED: 380, // impact speed (px/s into the wall) needed to take damage
+    OBSTACLE_BOUNCE: 0.35, // fraction of impact speed reflected back off the wall
     OBSTACLE_BUMP_COOLDOWN: 0.5, // seconds before another bump can deal damage
 
     // Spawn protection: temporary shield on spawn (seconds)
@@ -187,7 +204,8 @@ module.exports = Object.freeze({
         GAME_UPDATE: 'update',
         INPUT: {
             MOUSE: 'mouse_input',
-            KEY: 'keydown_input',
+            MOVE: 'move_input', // { x, y }: screen-space move direction, each in [-1, 1]
+            DASH: 'dash_input',
             FIRE: 'mouse_fire',
         },
         GAME_OVER: 'dead',
@@ -197,13 +215,6 @@ module.exports = Object.freeze({
         CROWN_COLLECTED: 'crown_collected',
         POWERUP_COLLECTED: 'powerup_collected',
         EVENT_NOTIFICATION: 'event_notification',
-    },
-
-    KEY: {
-        LEFT: 1.5,
-        UP: 0,
-        RIGHT: 0.5,
-        DOWN: 1,
     },
 
     LEADERBOARD_SIZE: 5,

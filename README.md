@@ -12,9 +12,10 @@ Look out for the crown power-up! It gives you a rapid-fire ability that can turn
 
 ## 🕹️ Controls
 
--   **Move your tank:** Use the `W`, `A`, `S`, and `D` or arrow keys.
+-   **Move:** `W` `A` `S` `D` (or arrow keys) move your tank in that direction on screen. Combine them for diagonals; let go to stop.
 -   **Aim your turret:** Use your mouse to aim.
 -   **Fire:** Click the left mouse button to fire. You can also toggle between "Click" and "Auto" fire modes in the main menu.
+-   **Dash:** `Space` or `Shift` for a quick burst of speed (3s cooldown).
 
 ## ✨ Features
 
