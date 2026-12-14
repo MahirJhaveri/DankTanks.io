@@ -87,6 +87,13 @@ export function getCurrentState() {
 }
 
 
+// Keys copied from the base update as-is (strings, objects and event counters
+// that must not be blended between two updates)
+const NON_INTERPOLATED_KEYS = new Set([
+    'username', 'hp', 'tankStyle', 'activeEffects', 'crownPowerup', 'id',
+    'parentID', 'hitsTaken', 'lastHitBy', 'bumps', 'kills',
+]);
+
 // Functions to interpolate the different structures
 function interpolateObject(object1, object2, ratio) {
     if (!object2) {
@@ -95,8 +102,7 @@ function interpolateObject(object1, object2, ratio) {
 
     const interpolated = {};
     Object.keys(object1).forEach((key) => {
-        if (key === 'username' || key === 'hp' || key === 'tankStyle' || key === 'activeEffects'
-            || key === 'crownPowerup' || key === 'id') {
+        if (NON_INTERPOLATED_KEYS.has(key)) {
             interpolated[key] = object1[key];
         } else if (key === 'direction' || key === 'turretDirection') {
             interpolated[key] = interpolateDirection(object1[key], object2[key], ratio);

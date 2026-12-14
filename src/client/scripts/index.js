@@ -8,6 +8,8 @@ import { startCapturingInput, stopCapturingInput } from './input';
 import { downloadAssets } from './assets';
 import { initState } from './state';
 import { loadAudio, playSound, SOUNDS } from './audio';
+import { initAudioControls } from './audioControls';
+import { startGameAudio, stopGameAudio } from './gameAudio';
 import {
     startRenderingLeaderboard,
     stopRenderingLeaderboard,
@@ -36,6 +38,7 @@ export const intialToggle = document.getElementById('togBtn'); // true is auto(o
 Promise.all([connect(onGameOver), downloadAssets()])
     .then(() => {
         loadAudio(); // Initialize audio system
+        initAudioControls(); // Mute button + volume slider
         initNotifications(); // Initialize notification system
         initCommandCenter(); // Initialize command center background
         playMenu.classList.remove('hidden');
@@ -63,6 +66,7 @@ Promise.all([connect(onGameOver), downloadAssets()])
             hideCommandCenter(); // Hide tactical background
             notificationContainer.classList.remove('hidden');
             initState();
+            startGameAudio();
             startCapturingInput();
             if (ENABLE_DOUBLE_BUFFERING) {
                 startRenderingWithDoubleBuffering();
@@ -76,6 +80,7 @@ Promise.all([connect(onGameOver), downloadAssets()])
     .catch(error => console.log(error));
 
 function onGameOver() {
+    stopGameAudio(); // Stop engine / heartbeat loops
     playSound(SOUNDS.DEATH, 0.5); // Play death sound
     stopCapturingInput();
     stopRendering();

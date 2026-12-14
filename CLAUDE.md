@@ -102,7 +102,11 @@
 │   │   │   ├── map.js              # Mini-map rendering
 │   │   │   ├── playMenu.js         # Tank selection UI
 │   │   │   ├── particles.js        # Particle system
-│   │   │   ├── audio.js            # Sound effects
+│   │   │   ├── audio.js            # Audio core: mixer buses, volume/mute, UI + pickup sounds
+│   │   │   ├── audioControls.js    # Mute button, volume slider, M shortcut
+│   │   │   ├── combatSounds.js     # Shots, hits, shield blocks, explosions, bumps (spatial)
+│   │   │   ├── loopSounds.js       # Engine rumble + low-HP heartbeat
+│   │   │   ├── gameAudio.js        # Per-frame state diffing that triggers game sounds
 │   │   │   └── trailMarks.js       # Tank trail effects
 │   │   ├── css/
 │   │   │   └── main.css            # Game styling

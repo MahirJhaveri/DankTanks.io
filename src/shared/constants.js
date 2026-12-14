@@ -51,6 +51,14 @@ module.exports = Object.freeze({
     // Spawn protection: temporary shield on spawn (seconds)
     SPAWN_SHIELD_DURATION: 3,
 
+    // Client audio
+    AUDIO: {
+        LOW_HP_THRESHOLD: 30, // heartbeat starts at or below this HP
+        CRITICAL_HP_THRESHOLD: 20, // heartbeat speeds up at or below this HP
+        SHOT_SPAWN_RADIUS: 120, // a bullet first seen within this distance of its shooter is a fresh shot
+        SHOT_DEDUPE_MS: 40, // one shot sound per shooter per window (crown fires two bullets at once)
+    },
+
     CROWN_RADIUS: 30,
 
     HEALTH_PACK_RADIUS: 25,

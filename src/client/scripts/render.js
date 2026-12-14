@@ -1,6 +1,7 @@
 import { getAsset, getTurret } from './assets';
 import { getAnimatedTank, cleanupTreadAnimation } from './treadAnimation';
 import { getCurrentState } from './state';
+import { updateGameAudio } from './gameAudio';
 import { updateParticles, renderParticles, createTankSmoke } from './particles';
 import {
     updateTrailMarks, renderTrailMarks, checkAndEmitTrailMarks, cleanupTreadTracking,
@@ -37,12 +38,16 @@ const lastPlayerPositions = new Map();
 
 function render(canvas) {
     const context = canvas.getContext('2d');
+    const state = getCurrentState();
     const {
         me, others, bullets, explosions, crowns, powerups,
-    } = getCurrentState();
+    } = state;
     if (!me) {
         return;
     }
+
+    // Trigger sounds for this frame (shots, hits, explosions, engine, heartbeat)
+    updateGameAudio(state);
 
     // Update particles
     updateParticles(1 / 60); // dt for 60 FPS

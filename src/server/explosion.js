@@ -37,6 +37,7 @@ class Explosion extends Entity {
 
     serializeForUpdate() {
         return {
+            id: this.id, // lets clients detect new explosions (audio)
             x: this.x,
             y: this.y,
             state: this.state,
