@@ -43,7 +43,7 @@ function render(canvas) {
         me, others, bullets, explosions, crowns, powerups,
     } = state;
     if (!me) {
-        return;
+        return false; // no game state yet (e.g. waiting for the first server update)
     }
 
     // Trigger sounds for this frame (shots, hits, explosions, engine, heartbeat)
@@ -105,6 +105,7 @@ function render(canvas) {
 
     // Render particles (after all game objects)
     renderParticles(canvas, me.x, me.y);
+    return true;
 }
 
 // Helper function to check if a player is visible on screen
@@ -571,22 +572,22 @@ export function startRendering() {
     renderInterval = setInterval(render.bind(null, canvas), 1000 / 60);
 }
 
-// Use double buffering while rendering
+// Use double buffering while rendering: draw into the hidden canvas, then show it.
+// Only swap when a frame was actually drawn; otherwise (no game state yet, e.g. right after
+// pressing Play while the first server update is in flight) the swap would alternate between
+// two stale/blank canvases and flicker.
 let currCanvas = canvas2;
 export function startRenderingWithDoubleBuffering() {
     clearInterval(renderInterval);
     renderInterval = setInterval(() => {
-        if (currCanvas === canvas) {
-            render(canvas);
-            canvas.classList.remove('hidden');
-            canvas2.classList.add('hidden');
-            currCanvas = canvas2;
-        } else {
-            render(canvas2);
-            canvas2.classList.remove('hidden');
-            canvas.classList.add('hidden');
-            currCanvas = canvas;
+        const target = currCanvas;
+        const other = target === canvas ? canvas2 : canvas;
+        if (!render(target)) {
+            return;
         }
+        target.classList.remove('hidden');
+        other.classList.add('hidden');
+        currCanvas = other;
     }, 1000 / 60);
 }
 
