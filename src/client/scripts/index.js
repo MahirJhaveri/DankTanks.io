@@ -10,6 +10,7 @@ import { initState } from './state';
 import { loadAudio, playSound, SOUNDS } from './audio';
 import { initAudioControls } from './audioControls';
 import { startGameAudio, stopGameAudio } from './gameAudio';
+import { resetCombatFeedback } from './combatFeedback';
 import {
     startRenderingLeaderboard,
     stopRenderingLeaderboard,
@@ -67,6 +68,7 @@ Promise.all([connect(onGameOver), downloadAssets()])
             notificationContainer.classList.remove('hidden');
             initState();
             startGameAudio();
+            resetCombatFeedback();
             startCapturingInput();
             if (ENABLE_DOUBLE_BUFFERING) {
                 startRenderingWithDoubleBuffering();

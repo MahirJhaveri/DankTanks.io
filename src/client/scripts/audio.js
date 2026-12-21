@@ -16,6 +16,7 @@ const SOUNDS = {
     BUTTON_CLICK: 'button_click',
     TYPING: 'typing',
     SWITCH_TOGGLE: 'switch_toggle',
+    DASH: 'dash',
 };
 
 const SETTINGS_KEY = 'danktanks.audio';
@@ -655,6 +656,46 @@ function playSwitchToggleSound(volume = 0.2) {
     osc2.stop(now + 0.12);
 }
 
+// Procedurally generate dash "whoosh": sweeping band-passed noise + low engine rev
+function playDashSound(volume = 0.3) {
+    if (!audioContext) return;
+
+    const now = audioContext.currentTime;
+    const duration = 0.35;
+
+    const noise = createNoiseSource();
+    const filter = audioContext.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.2;
+    filter.frequency.setValueAtTime(400, now);
+    filter.frequency.exponentialRampToValueAtTime(2500, now + 0.12);
+    filter.frequency.exponentialRampToValueAtTime(600, now + duration);
+
+    const noiseGain = audioContext.createGain();
+    noiseGain.gain.setValueAtTime(0, now);
+    noiseGain.gain.linearRampToValueAtTime(volume, now + 0.03);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(feedbackBus); // respects master volume / mute
+
+    const osc = audioContext.createOscillator();
+    const oscGain = audioContext.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(70, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.15);
+    oscGain.gain.setValueAtTime(volume * 0.4, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+    osc.connect(oscGain);
+    oscGain.connect(feedbackBus);
+
+    noise.start(now, randomNoiseOffset());
+    noise.stop(now + duration);
+    osc.start(now);
+    osc.stop(now + 0.25);
+}
+
 // Play a sound effect
 export function playSound(soundKey, volume = 0.3) {
     if (!audioContext) {
@@ -691,6 +732,9 @@ export function playSound(soundKey, volume = 0.3) {
             break;
         case SOUNDS.SWITCH_TOGGLE:
             playSwitchToggleSound(volume);
+            break;
+        case SOUNDS.DASH:
+            playDashSound(volume);
             break;
         default:
             console.warn(`Unknown sound: ${soundKey}`);

@@ -6,13 +6,14 @@ import { updateParticles, renderParticles, createTankSmoke } from './particles';
 import {
     updateTrailMarks, renderTrailMarks, checkAndEmitTrailMarks, cleanupTreadTracking,
 } from './trailMarks';
+import { updateCombatFeedback, getTurretKick, getHitFlash } from './combatFeedback';
 
 const Constants = require('../../shared/constants');
 
 const {
     PLAYER_RADIUS, PLAYER_MAX_HP, BULLET_RADIUS, MAP_SIZE, SPRITES,
     EXPLOSION_RADIUS, CROWN_RADIUS, OBSTACLES,
-    SMOKE_SPAWN_DISTANCE, POWERUP_CONFIGS,
+    SMOKE_SPAWN_DISTANCE, POWERUP_CONFIGS, DASH_COOLDOWN,
 } = Constants;
 
 const Theme = require('../../shared/theme');
@@ -48,6 +49,9 @@ function render(canvas) {
 
     // Trigger sounds for this frame (shots, hits, explosions, engine, heartbeat)
     updateGameAudio(state);
+
+    // Turret kick, hit tint and dash puff for this frame
+    updateCombatFeedback(me, others);
 
     // Update particles
     updateParticles(1 / 60); // dt for 60 FPS
@@ -92,6 +96,7 @@ function render(canvas) {
     cleanupTreadAnimation([me, ...others]);
 
     // Draw all players
+    renderDashCooldown(canvas, me);
     renderPlayer(canvas, me, me);
     others.forEach(renderPlayer.bind(null, canvas, me));
 
@@ -106,6 +111,30 @@ function render(canvas) {
     // Render particles (after all game objects)
     renderParticles(canvas, me.x, me.y);
     return true;
+}
+
+// Ring around the local tank showing dash recharge (hidden when ready)
+function renderDashCooldown(canvas, me) {
+    if (!(me.dashCooldown > 0)) {
+        return;
+    }
+    const context = canvas.getContext('2d');
+    const progress = 1 - Math.min(1, me.dashCooldown / DASH_COOLDOWN);
+    const radius = PLAYER_RADIUS + 14;
+
+    context.save();
+    context.lineWidth = 3;
+    context.lineCap = 'round';
+    context.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    context.beginPath();
+    context.arc(canvas.width / 2, canvas.height / 2, radius, 0, Math.PI * 2);
+    context.stroke();
+    context.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+    context.beginPath();
+    context.arc(canvas.width / 2, canvas.height / 2, radius,
+        -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+    context.stroke();
+    context.restore();
 }
 
 // Helper function to check if a player is visible on screen
@@ -198,27 +227,30 @@ function renderPlayer(canvas, me, player) {
     context.rotate(direction);
 
     // Hull sprite with animated treads
-    context.drawImage(
-        getAnimatedTank(player),
-        -PLAYER_RADIUS,
-        -PLAYER_RADIUS,
-        PLAYER_RADIUS * 2,
-        PLAYER_RADIUS * 2,
-    );
+    const hitFlash = getHitFlash(player);
+    const tankImage = getAnimatedTank(player);
+    context.drawImage(tankImage, -PLAYER_RADIUS, -PLAYER_RADIUS, PLAYER_RADIUS * 2, PLAYER_RADIUS * 2);
+    if (hitFlash > 0) {
+        // Soft, brief brightening of just this tank when it's hit
+        context.globalCompositeOperation = 'lighter';
+        context.globalAlpha = hitFlash;
+        context.drawImage(tankImage, -PLAYER_RADIUS, -PLAYER_RADIUS, PLAYER_RADIUS * 2, PLAYER_RADIUS * 2);
+    }
     context.restore();
 
-    // Draw the turret
+    // Draw the turret (nudged back briefly after each shot)
     context.save();
     context.translate(canvasX, canvasY);
     context.rotate(turretDirection);
 
-    context.drawImage(
-        getTurret(tankStyle),
-        -15,
-        -40,
-        30,
-        60,
-    );
+    const turretImage = getTurret(tankStyle);
+    const kick = getTurretKick(player);
+    context.drawImage(turretImage, -15, -40 + kick, 30, 60);
+    if (hitFlash > 0) {
+        context.globalCompositeOperation = 'lighter';
+        context.globalAlpha = hitFlash;
+        context.drawImage(turretImage, -15, -40 + kick, 30, 60);
+    }
     context.restore();
 
     // Draw shield effect if player has active shield
